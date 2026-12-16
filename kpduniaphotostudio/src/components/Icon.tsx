@@ -1,0 +1,93 @@
+import {
+  Banknote,
+  Camera,
+  ClipboardCheck,
+  Contact,
+  Eye,
+  Image,
+  KeyRound,
+  LayoutDashboard,
+  Menu,
+  Moon,
+  Package,
+  PackagePlus,
+  Pencil,
+  Plus,
+  Receipt,
+  Save,
+  Search,
+  Sun,
+  Trash2,
+  TriangleAlert,
+  Truck,
+  Upload,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react';
+
+export type IconName =
+  | 'layout-dashboard'
+  | 'receipt'
+  | 'wallet'
+  | 'users'
+  | 'camera'
+  | 'contact'
+  | 'key-round'
+  | 'package'
+  | 'package-plus'
+  | 'truck'
+  | 'clipboard-check'
+  | 'banknote'
+  | 'triangle-alert'
+  | 'menu'
+  | 'moon'
+  | 'sun'
+  | 'plus'
+  | 'search'
+  | 'pencil'
+  | 'trash-2'
+  | 'eye'
+  | 'save'
+  | 'x'
+  | 'image'
+  | 'upload';
+
+const ICON_MAP = {
+  'layout-dashboard': LayoutDashboard,
+  receipt: Receipt,
+  wallet: Wallet,
+  users: Users,
+  camera: Camera,
+  contact: Contact,
+  'key-round': KeyRound,
+  package: Package,
+  'package-plus': PackagePlus,
+  truck: Truck,
+  'clipboard-check': ClipboardCheck,
+  banknote: Banknote,
+  'triangle-alert': TriangleAlert,
+  menu: Menu,
+  moon: Moon,
+  sun: Sun,
+  plus: Plus,
+  search: Search,
+  pencil: Pencil,
+  'trash-2': Trash2,
+  eye: Eye,
+  save: Save,
+  x: X,
+  image: Image,
+  upload: Upload,
+} as const;
+
+interface IconProps {
+  name: IconName;
+  className?: string;
+}
+
+export function Icon({ name, className }: IconProps) {
+  const Component = ICON_MAP[name];
+  return <Component className={className} strokeWidth={2} aria-hidden="true" />;
+}
+

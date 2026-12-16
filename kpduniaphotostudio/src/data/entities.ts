@@ -1,0 +1,248 @@
+import type { IconName } from '../components/Icon';
+
+export type EntityKey =
+  | 'pelanggan'
+  | 'pesanan'
+  | 'detail_pesanan'
+  | 'pembayaran'
+  | 'layanan'
+  | 'karyawan'
+  | 'akun'
+  | 'supplier'
+  | 'barang'
+  | 'barang_masuk'
+  | 'opname_barang';
+
+export type FieldType =
+  | 'text'
+  | 'number'
+  | 'date'
+  | 'select'
+  | 'ref'
+  | 'password'
+  | 'textarea';
+
+export interface Field {
+  name: string;
+  label: string;
+  type: FieldType;
+  options?: string[];
+  ref?: EntityKey;
+  required?: boolean;
+  money?: boolean;
+  auto?: boolean;
+}
+
+export interface Entity {
+  key: EntityKey;
+  title: string;
+  icon: IconName;
+  pk: string[];
+  idPrefix?: string;
+  labelField?: string;
+  fields: Field[];
+}
+
+export type Row = Record<string, string | number | undefined>;
+export type DBState = Record<EntityKey, Row[]>;
+
+export const ENTITIES: Record<EntityKey, Entity> = {
+  pelanggan: {
+    key: 'pelanggan',
+    title: 'Pelanggan',
+    icon: 'users',
+    pk: ['id_pelanggan'],
+    idPrefix: 'P',
+    labelField: 'nama_pelanggan',
+    fields: [
+      { name: 'id_pelanggan', label: 'ID Pelanggan', type: 'text', required: true },
+      { name: 'nama_pelanggan', label: 'Nama pelanggan', type: 'text', required: true },
+      { name: 'no_telepon', label: 'No. telepon', type: 'text' },
+    ],
+  },
+  pesanan: {
+    key: 'pesanan',
+    title: 'Pesanan',
+    icon: 'receipt',
+    pk: ['no_nota'],
+    fields: [
+      { name: 'no_nota', label: 'No. nota', type: 'text', required: true },
+      { name: 'id_pelanggan', label: 'Pelanggan', type: 'ref', ref: 'pelanggan', required: true },
+      { name: 'id_karyawan', label: 'Karyawan pencatat', type: 'ref', ref: 'karyawan', required: true },
+      { name: 'tanggal_pesanan', label: 'Tanggal pesanan', type: 'date', required: true },
+      { name: 'selesai', label: 'Tanggal selesai', type: 'date' },
+      { name: 'total_harga', label: 'Total harga', type: 'number', money: true, auto: true },
+    ],
+  },
+  detail_pesanan: {
+    key: 'detail_pesanan',
+    title: 'Detail Pesanan',
+    icon: 'receipt',
+    pk: ['no_nota', 'id_layanan'],
+    fields: [
+      { name: 'no_nota', label: 'No. nota', type: 'ref', ref: 'pesanan', required: true },
+      { name: 'id_layanan', label: 'Layanan', type: 'ref', ref: 'layanan', required: true },
+      { name: 'foto_dipilih', label: 'Foto dipilih', type: 'text' },
+      { name: 'ukuran', label: 'Ukuran', type: 'text' },
+      { name: 'jumlah_foto', label: 'Jumlah foto', type: 'number' },
+      { name: 'warna', label: 'Warna', type: 'select', options: ['Colour', 'B/W'] },
+      { name: 'layar', label: 'Layar', type: 'text' },
+      { name: 'subtotal', label: 'Subtotal', type: 'number', money: true },
+    ],
+  },
+  pembayaran: {
+    key: 'pembayaran',
+    title: 'Pembayaran',
+    icon: 'wallet',
+    pk: ['id_pembayaran'],
+    idPrefix: 'PA_',
+    fields: [
+      { name: 'id_pembayaran', label: 'ID Pembayaran', type: 'text', required: true },
+      { name: 'no_nota', label: 'No. nota', type: 'ref', ref: 'pesanan', required: true },
+      { name: 'tanggal_bayar', label: 'Tanggal bayar', type: 'date', required: true },
+      { name: 'metode_bayar', label: 'Metode bayar', type: 'select', options: ['Tunai', 'Transfer', 'QRIS'] },
+      { name: 'bukti_bayar', label: 'Bukti bayar (nama file)', type: 'text' },
+      { name: 'DP', label: 'Dibayar (DP)', type: 'number', required: true, money: true },
+      { name: 'sisa', label: 'Sisa', type: 'number', money: true, auto: true },
+    ],
+  },
+  layanan: {
+    key: 'layanan',
+    title: 'Layanan',
+    icon: 'camera',
+    pk: ['id_layanan'],
+    idPrefix: 'L',
+    labelField: 'nama_layanan',
+    fields: [
+      { name: 'id_layanan', label: 'ID Layanan', type: 'text', required: true },
+      { name: 'nama_layanan', label: 'Nama layanan', type: 'text', required: true },
+      {
+        name: 'kategori_layanan',
+        label: 'Kategori',
+        type: 'select',
+        options: ['Pemotretan', 'Percetakan', 'Pengeditan'],
+      },
+      { name: 'harga_dasar', label: 'Harga dasar', type: 'number', money: true },
+      { name: 'durasi_menit', label: 'Durasi (menit)', type: 'number' },
+      { name: 'deskripsi_fasilitas', label: 'Deskripsi fasilitas', type: 'textarea' },
+    ],
+  },
+  karyawan: {
+    key: 'karyawan',
+    title: 'Karyawan',
+    icon: 'contact',
+    pk: ['id_karyawan'],
+    idPrefix: 'K',
+    labelField: 'nama_karyawan',
+    fields: [
+      { name: 'id_karyawan', label: 'ID Karyawan', type: 'text', required: true },
+      { name: 'nama_karyawan', label: 'Nama karyawan', type: 'text', required: true },
+      { name: 'role', label: 'Role', type: 'select', options: ['Admin', 'Kasir', 'Fotografer', 'Editor'] },
+      { name: 'jenis_kelamin', label: 'Jenis kelamin', type: 'select', options: ['Laki-laki', 'Perempuan'] },
+      { name: 'no_telepon', label: 'No. telepon', type: 'text' },
+      { name: 'status_karyawan', label: 'Status', type: 'select', options: ['Aktif', 'Nonaktif'] },
+    ],
+  },
+  akun: {
+    key: 'akun',
+    title: 'Akun',
+    icon: 'key-round',
+    pk: ['id_akun'],
+    idPrefix: 'A',
+    labelField: 'username',
+    fields: [
+      { name: 'id_akun', label: 'ID Akun', type: 'text', required: true },
+      { name: 'id_karyawan', label: 'Karyawan', type: 'ref', ref: 'karyawan', required: true },
+      { name: 'username', label: 'Username', type: 'text', required: true },
+      { name: 'password', label: 'Password', type: 'password', required: true },
+      { name: 'tanggal_dibuat', label: 'Tanggal dibuat', type: 'date' },
+      { name: 'status_akun', label: 'Status', type: 'select', options: ['Aktif', 'Nonaktif'] },
+    ],
+  },
+  supplier: {
+    key: 'supplier',
+    title: 'Supplier',
+    icon: 'truck',
+    pk: ['id_supplier'],
+    idPrefix: 'S',
+    labelField: 'nama_supplier',
+    fields: [
+      { name: 'id_supplier', label: 'ID Supplier', type: 'text', required: true },
+      { name: 'nama_supplier', label: 'Nama supplier', type: 'text', required: true },
+      { name: 'kontak_supplier', label: 'Kontak supplier', type: 'text' },
+      { name: 'kategori_supplier', label: 'Kategori supplier', type: 'text' },
+    ],
+  },
+  barang: {
+    key: 'barang',
+    title: 'Barang',
+    icon: 'package',
+    pk: ['id_barang'],
+    idPrefix: 'B',
+    labelField: 'nama_barang',
+    fields: [
+      { name: 'id_barang', label: 'ID Barang', type: 'text', required: true },
+      { name: 'nama_barang', label: 'Nama barang', type: 'text', required: true },
+      {
+        name: 'kategori_barang',
+        label: 'Kategori',
+        type: 'select',
+        options: ['Frame', 'Kertas Foto', 'Properti', 'Aksesoris'],
+      },
+      { name: 'stok', label: 'Stok', type: 'number' },
+      { name: 'satuan', label: 'Satuan', type: 'select', options: ['Pcs', 'Lembar', 'Pack'] },
+      { name: 'stok_minimum', label: 'Stok minimum', type: 'number' },
+      { name: 'harga_satuan', label: 'Harga satuan', type: 'number', money: true },
+      { name: 'no_nota', label: 'No. nota (opsional)', type: 'ref', ref: 'pesanan' },
+      { name: 'id_layanan', label: 'Layanan (opsional)', type: 'ref', ref: 'layanan' },
+    ],
+  },
+  barang_masuk: {
+    key: 'barang_masuk',
+    title: 'Barang Masuk',
+    icon: 'package-plus',
+    pk: ['no_faktur_supplier'],
+    fields: [
+      { name: 'no_faktur_supplier', label: 'No. faktur supplier', type: 'text', required: true },
+      { name: 'id_barang', label: 'Barang', type: 'ref', ref: 'barang', required: true },
+      { name: 'id_supplier', label: 'Supplier', type: 'ref', ref: 'supplier', required: true },
+      { name: 'tanggal_masuk', label: 'Tanggal masuk', type: 'date' },
+      { name: 'jumlah_masuk', label: 'Jumlah masuk', type: 'number' },
+      { name: 'harga_beli_satuan', label: 'Harga beli satuan', type: 'number', money: true },
+      { name: 'total_pengeluaran', label: 'Total pengeluaran', type: 'number', money: true, auto: true },
+    ],
+  },
+  opname_barang: {
+    key: 'opname_barang',
+    title: 'Opname Barang',
+    icon: 'clipboard-check',
+    pk: ['id_opname'],
+    idPrefix: 'O',
+    fields: [
+      { name: 'id_opname', label: 'ID Opname', type: 'text', required: true },
+      { name: 'id_barang', label: 'Barang', type: 'ref', ref: 'barang', required: true },
+      { name: 'id_karyawan', label: 'Karyawan', type: 'ref', ref: 'karyawan', required: true },
+      { name: 'tanggal_opname', label: 'Tanggal opname', type: 'date' },
+      { name: 'stok_sistem', label: 'Stok sistem', type: 'number' },
+      { name: 'stok_fisik', label: 'Stok fisik', type: 'number' },
+      { name: 'selisih', label: 'Selisih', type: 'number', auto: true },
+      { name: 'keterangan_opname', label: 'Keterangan', type: 'select', options: ['Koreksi', 'Rusak', 'Hilang'] },
+    ],
+  },
+};
+
+export const ENTITY_KEYS = Object.keys(ENTITIES) as EntityKey[];
+
+export const DASHBOARD_ENTITY_KEYS: EntityKey[] = [
+  'pesanan',
+  'pembayaran',
+  'pelanggan',
+  'layanan',
+  'karyawan',
+  'akun',
+  'barang',
+  'barang_masuk',
+  'supplier',
+  'opname_barang',
+];
+
