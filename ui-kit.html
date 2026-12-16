@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Dunia Photo Studio – UI Kit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   Dunia Photo Studio — Design System (turunan Metronic v8.2 demo1 / dark-sidebar)
+   Sumber nilai: metronic_laravel_v8_2_0_demo1.zip → resources/_keenthemes/src/sass
+   Salin apa adanya ke src/styles/dps.css. Jangan ganti nilai tanpa alasan.
+   ===================================================================== */
+
+:root {
+  font-size: 13px;                       /* root font-size desktop Metronic */
+  --font: Inter, Helvetica, Arial, sans-serif;
+
+  /* gray (light) */
+  --gray-100: #F9F9F9; --gray-200: #F1F1F2; --gray-300: #DBDFE9; --gray-400: #B5B5C3;
+  --gray-500: #99A1B7; --gray-600: #78829D; --gray-700: #4B5675; --gray-800: #252F4A; --gray-900: #071437;
+
+  /* theme colors */
+  --primary: #3E97FF;  --primary-active: #0095e8;  --primary-light: #f1faff;
+  --success: #50cd89;  --success-active: #47be7d;  --success-light: #e8fff3;
+  --info:    #7239ea;  --info-active:    #5014d0;  --info-light:    #f8f5ff;
+  --danger:  #f1416c;  --danger-active:  #d9214e;  --danger-light:  #fff5f8;
+  --warning: #ffc700;  --warning-active: #f1bc00;  --warning-light: #fff8dd;
+  --warning-text: #b38f00;               /* DEVIASI SADAR: teks badge warning (kontras) */
+
+  /* surface */
+  --body-bg: #ffffff;   --body-color: #071437;   --app-bg: #fcfcfc;
+  --border: #F1F1F2;    --dashed: #DBDFE9;       --text-muted: #99A1B7;
+  --input-bg: #ffffff;  --hover-row: #F9F9F9;
+
+  /* shape & elevation */
+  --radius: .475rem;    --radius-badge: .425rem; --radius-card: .625rem;
+  --card-shadow: 0px 4px 12px 0px rgba(0,0,0,.03);
+  --header-shadow: 0px 10px 30px 0px rgba(82,63,105,.05);
+  --modal-shadow: 0 .25rem .5rem rgba(0,0,0,.1);
+  --focus-ring: 0 0 0 .25rem rgba(62,151,255,.25);
+
+  /* layout */
+  --header-h: 74px;  --sidebar-w: 265px;  --px: 30px;  --py: 30px;
+
+  /* sidebar (dark-sidebar layout) */
+  --sb-bg: #131313;  --sb-sep: #393945;  --sb-heading: #626671;
+  --sb-link: #DBDFE9; --sb-icon: #7F8194; --sb-active-bg: #1C1C21; --sb-sub: #888A8E;
+}
+
+/* dark mode: nilai *-dark dari _variables.custom.scss */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --gray-100: #1b1b29; --gray-200: #2B2B40; --gray-300: #323248; --gray-400: #474761;
+  --gray-500: #565674; --gray-600: #6D6D80; --gray-700: #92929F; --gray-800: #CDCDDE; --gray-900: #FFFFFF;
+  --primary-light: #212e48; --success-light: #1c3238; --info-light: #2f264f;
+  --danger-light: #3a2434;  --warning-light: #392f28;
+  --warning-text: #ffc700;
+  --body-bg: #1c1c1c; --body-color: #FFFFFF; --app-bg: #1c1c1c;
+  --border: #2B2B40;  --dashed: #323248;
+  --text-muted: #6D6D80;                 /* DEVIASI SADAR: template pakai #565674 (kontras terlalu rendah) */
+  --input-bg: #1c1c1c; --hover-row: #1b1b29;
+  --card-shadow: none; --header-shadow: none; --modal-shadow: 0 .5rem 1rem rgba(0,0,0,.1);
+}
+
+@media (max-width: 991.98px) { :root { font-size: 12px; --header-h: 60px; --px: 20px; --py: 20px; } }
+
+/* ---------- reboot ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: var(--header-h); }
+body { margin: 0; background: var(--app-bg); color: var(--body-color); font: 400 1rem/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+h1,h2,h3,h4,h5,h6 { margin: 0; font-weight: 600; line-height: 1.2; color: var(--gray-900); }
+a { color: var(--primary); text-decoration: none; } a:hover { color: var(--primary-active); }
+:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+
+/* ---------- typography helpers (skala Metronic: fs-1..fs-8) ---------- */
+.fs-1{font-size:1.75rem}.fs-2{font-size:1.5rem}.fs-3{font-size:1.35rem}.fs-4{font-size:1.25rem}
+.fs-5{font-size:1.15rem}.fs-6{font-size:1.075rem}.fs-7{font-size:.95rem}.fs-8{font-size:.85rem}
+.fw-semibold{font-weight:500}.fw-bold{font-weight:600}.fw-bolder{font-weight:700}
+.text-muted{color:var(--text-muted)}.text-gray-700{color:var(--gray-700)}.text-gray-800{color:var(--gray-800)}.text-gray-900{color:var(--gray-900)}
+.text-primary{color:var(--primary)}.text-success{color:var(--success)}.text-danger{color:var(--danger)}
+.text-uppercase{text-transform:uppercase}.text-end{text-align:right}.text-center{text-align:center}
+.d-flex{display:flex}.align-items-center{align-items:center}.flex-wrap{flex-wrap:wrap}.flex-grow-1{flex-grow:1}.ms-auto{margin-left:auto}
+.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.mb-2{margin-bottom:.5rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mt-2{margin-top:.5rem}
+
+/* ---------- layout: dark sidebar ---------- */
+.app-sidebar { position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w); background: var(--sb-bg); z-index: 105; display: flex; flex-direction: column; transition: transform .3s ease; }
+:root[data-theme="dark"] .app-sidebar { border-right: 1px dashed var(--sb-sep); }
+.app-sidebar-logo { height: calc(var(--header-h) + 1px); padding: 0 1.5rem; display: flex; align-items: center; gap: .75rem; color: #fff; font-weight: 700; font-size: 1.25rem; border-bottom: 1px dashed var(--sb-sep); flex: none; }
+.app-sidebar-logo .mark { width: 30px; height: 30px; border-radius: var(--radius); background: var(--primary); display: grid; place-items: center; }
+.app-sidebar-menu { flex: 1; overflow-y: auto; margin: 1.25rem 0; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.app-sidebar-menu:hover { scrollbar-color: #3e3e4b transparent; }
+.menu { padding: 0 .75rem; font-weight: 500; font-size: 1.075rem; }         /* px-3 fw-semibold fs-6 */
+.menu-item { padding: .15rem 0; }
+.menu-heading { display: block; padding: .65rem 1rem; color: var(--sb-heading); font-weight: 600; font-size: .95rem; text-transform: uppercase; }
+.menu-link { display: flex; align-items: center; padding: .65rem 1rem; border-radius: var(--radius); color: var(--sb-link); cursor: pointer; }
+.menu-icon { width: 2rem; display: inline-flex; align-items: center; color: var(--sb-icon); flex: none; }
+.menu-icon svg { width: 1.35rem; height: 1.35rem; }
+.menu-link:hover, .menu-link.active { color: #fff; }
+.menu-link:hover .menu-icon, .menu-link.active .menu-icon { color: #fff; }
+.menu-link.active { background: var(--sb-active-bg); }
+.app-sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 104; }
+
+/* ---------- layout: wrapper / header / toolbar / content ---------- */
+.app-wrapper { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; }
+.app-header { position: sticky; top: 0; z-index: 100; height: var(--header-h); display: flex; align-items: center; gap: 1rem; padding: 0 var(--px); background: transparent; }
+.app-header.scrolled { background: var(--body-bg); box-shadow: var(--header-shadow); }
+.app-toolbar { padding: 0 var(--px); min-height: 55px; display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.page-heading { font-size: 1.35rem; font-weight: 600; color: var(--gray-900); }
+.breadcrumb { display: flex; gap: .5rem; color: var(--text-muted); font-size: .95rem; margin-top: .25rem; }
+.breadcrumb .sep { opacity: .6; }
+.app-content { padding: var(--py) var(--px); flex: 1; }
+@media (max-width: 991.98px) {
+  .app-sidebar { transform: translateX(-100%); width: 250px; }
+  .app-sidebar.on { transform: none; } .app-sidebar.on + .app-sidebar-overlay { display: block; }
+  .app-wrapper { margin-left: 0; }
+}
+@media (min-width: 992px) { .d-lg-none { display: none !important; } }
+
+/* ---------- card ---------- */
+.card { background: var(--body-bg); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--card-shadow); display: flex; flex-direction: column; min-width: 0; }
+.card-header { min-height: 70px; padding: 0 2.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.card-title { font-size: 1.275rem; font-weight: 600; color: var(--gray-900); margin: 0; }
+.card-body { padding: 2rem 2.25rem; }
+.card-footer { padding: 1.5rem 2.25rem; border-top: 1px solid var(--border); }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1.5rem; margin-bottom: 1.75rem; }
+.stat { padding: 1.5rem 1.75rem; position: relative; display: block; color: inherit; cursor: pointer; }
+.stat .ico { position: absolute; right: 1.25rem; top: 1.25rem; width: 1.75rem; height: 1.75rem; color: var(--primary); }
+.stat .num { display: block; font-size: 1.75rem; font-weight: 700; color: var(--gray-900); line-height: 1.2; margin-top: .5rem; }
+.stat .lbl { color: var(--text-muted); font-weight: 500; font-size: 1.075rem; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; }
+
+/* ---------- buttons ---------- */
+.btn { --b-bg: transparent; --b-color: var(--body-color); --b-border: transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .775rem 1.5rem; font: 500 1.1rem/1.5 var(--font);
+  color: var(--b-color); background: var(--b-bg); border: 1px solid var(--b-border); border-radius: var(--radius); cursor: pointer; white-space: nowrap; transition: none; }
+.btn svg { width: 1.2em; height: 1.2em; flex: none; }
+.btn:disabled { opacity: .65; cursor: not-allowed; }
+.btn-primary { --b-bg: var(--primary); --b-border: var(--primary); --b-color: #fff; }
+.btn-primary:hover:not(:disabled) { --b-bg: var(--primary-active); --b-border: var(--primary-active); }
+.btn-light { --b-bg: var(--gray-100); --b-border: var(--gray-100); --b-color: var(--gray-700); }
+.btn-light:hover:not(:disabled) { --b-bg: var(--gray-200); --b-border: var(--gray-200); }
+.btn-light-primary { --b-bg: var(--primary-light); --b-border: var(--primary-light); --b-color: var(--primary); }
+.btn-light-primary:hover:not(:disabled) { --b-bg: var(--primary); --b-border: var(--primary); --b-color: #fff; }
+.btn-light-danger { --b-bg: var(--danger-light); --b-border: var(--danger-light); --b-color: var(--danger); }
+.btn-light-danger:hover:not(:disabled) { --b-bg: var(--danger); --b-border: var(--danger); --b-color: #fff; }
+.btn-danger { --b-bg: var(--danger); --b-border: var(--danger); --b-color: #fff; }
+.btn-danger:hover:not(:disabled) { --b-bg: var(--danger-active); --b-border: var(--danger-active); }
+.btn-sm { padding: .55rem .75rem; font-size: .95rem; }
+.btn-icon { padding: 0; width: calc(1.5 * 1.1rem + 1.55rem + 2px); height: calc(1.5 * 1.1rem + 1.55rem + 2px); }
+.btn-icon.btn-sm { width: calc(1.5 * .95rem + 1.1rem + 2px); height: calc(1.5 * .95rem + 1.1rem + 2px); }
+
+/* ---------- forms ---------- */
+.form-label { display: block; margin-bottom: .5rem; font-size: 1.05rem; font-weight: 500; color: var(--gray-800); }
+.required::after { content: "*"; color: var(--danger); margin-left: .25rem; }
+.form-control, .form-select { display: block; width: 100%; padding: .775rem 1rem; font: 500 1.1rem/1.5 var(--font); color: var(--gray-700); background: var(--input-bg); border: 1px solid var(--gray-300); border-radius: var(--radius); appearance: none; outline: 0; transition: none; }
+.form-select { padding-right: 3rem; background-repeat: no-repeat; background-position: right 1rem center; background-size: 16px 12px;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2378829D' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"); }
+.form-control:focus, .form-select:focus { border-color: var(--gray-400); box-shadow: var(--focus-ring); }
+.form-control::placeholder { color: var(--gray-500); }
+.form-control:disabled, .form-control[readonly], .form-select:disabled { background: var(--gray-100); opacity: 1; }
+.form-control.is-invalid { border-color: var(--danger); }
+.form-text { margin-top: .5rem; color: var(--text-muted); font-size: .95rem; }
+.form-error { color: var(--danger); font-weight: 500; flex: 1; }
+.form-sm { padding: .55rem .75rem; font-size: .95rem; }
+.search { position: relative; } .search svg { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); width: 1.15rem; height: 1.15rem; color: var(--gray-500); }
+.search .form-control { padding-left: 2.75rem; width: 260px; }
+
+/* ---------- table ---------- */
+.table-responsive { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 1.075rem; color: var(--gray-700); }
+.table th { padding: .75rem; text-align: left; font-size: .95rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px dashed var(--dashed); }
+.table td { padding: 1rem .75rem; vertical-align: middle; border-bottom: 1px dashed var(--dashed); }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: var(--hover-row); }
+.table th:first-child, .table td:first-child { padding-left: 0; } .table th:last-child, .table td:last-child { padding-right: 0; }
+.table .actions { text-align: right; } .table .actions .btn + .btn { margin-left: .35rem; }
+.table-empty { padding: 2.5rem 1rem !important; text-align: center; color: var(--text-muted); }
+.card .table-responsive { padding: 0 2.25rem 1rem; }
+.table-footer { padding: 0 2.25rem 1.5rem; color: var(--text-muted); font-size: .95rem; }
+
+/* ---------- badge ---------- */
+.badge { display: inline-flex; align-items: center; padding: .325rem .5rem; font-size: .85rem; font-weight: 600; line-height: 1; border-radius: var(--radius-badge); white-space: nowrap; }
+.badge-light-primary { color: var(--primary); background: var(--primary-light); }
+.badge-light-success { color: var(--success); background: var(--success-light); }
+.badge-light-danger  { color: var(--danger);  background: var(--danger-light); }
+.badge-light-warning { color: var(--warning-text); background: var(--warning-light); }
+.badge-light-info    { color: var(--info);    background: var(--info-light); }
+
+/* ---------- modal ---------- */
+.modal-backdrop { position: fixed; inset: 0; z-index: 200; display: none; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 5vh 12px; background: rgba(0,0,0,.5); }
+.modal-backdrop.on { display: flex; }
+.modal-content { width: 100%; max-width: 560px; background: var(--body-bg); border-radius: var(--radius); box-shadow: var(--modal-shadow); }
+.modal-content.lg { max-width: 900px; } .modal-content.xl { max-width: 1000px; }
+.modal-header { padding: 1.75rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.modal-title { font-size: 1.35rem; font-weight: 600; margin: 0; }
+.modal-body { padding: 1.75rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.modal-body .full { grid-column: 1 / -1; }
+.modal-footer { padding: 1.25rem 1.75rem; display: flex; align-items: center; justify-content: flex-end; gap: .75rem; border-top: 1px solid var(--border); }
+@media (max-width: 991.98px) { .modal-body { grid-template-columns: 1fr; } }
+
+/* ---------- toast ---------- */
+.toast-stack { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 300; display: flex; flex-direction: column; gap: .5rem; }
+.toast { background: var(--body-bg); color: var(--gray-700); border: 1px solid var(--border); border-left: 4px solid var(--success); border-radius: var(--radius); padding: .9rem 1.25rem; box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.12); font-weight: 500; }
+.toast.error { border-left-color: var(--danger); }
+
+/* ---------- dropzone (bukti bayar) ---------- */
+.dropzone { padding: 1.5rem 1.75rem; text-align: center; cursor: pointer; color: var(--gray-700); border: 1px dashed var(--primary); background: var(--primary-light); border-radius: var(--radius); }
+.dropzone.over { background: var(--primary); color: #fff; }
+.dropzone img, .dropzone video { max-height: 170px; max-width: 100%; border-radius: var(--radius); display: block; margin: 0 auto .5rem; }
+
+/* ---------- util kecil ---------- */
+.empty { padding: 2.5rem; text-align: center; color: var(--text-muted); }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 1rem; grid-column: 1 / -1; }
+.info-grid .k { color: var(--text-muted); font-size: .95rem; } .info-grid .v { display: block; font-weight: 600; color: var(--gray-900); }
+
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem}
+.sw div{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;font-size:.95rem}
+.sw i{display:block;height:54px}.sw span{display:block;padding:.5rem .75rem;color:var(--gray-700)}.sw b{color:var(--gray-900)}
+.sec{margin-bottom:1.75rem}.row{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+code{background:var(--gray-100);padding:.1rem .4rem;border-radius:4px;font-size:.95rem;color:var(--gray-800)}
+.app-header .ttl{font-weight:600;color:var(--gray-900)}
+</style>
+</head>
+<body>
+<aside class="app-sidebar" id="sb">
+  <div class="app-sidebar-logo"><span class="mark"><i data-i="camera"></i></span>Dunia Photo Studio</div>
+  <div class="app-sidebar-menu"><div class="menu">
+    <div class="menu-item"><a class="menu-link active" href="#warna"><span class="menu-icon"><i data-i="palette"></i></span>Warna</a></div>
+    <div class="menu-item"><a class="menu-link" href="#tipografi"><span class="menu-icon"><i data-i="type"></i></span>Tipografi</a></div>
+    <div class="menu-item"><span class="menu-heading">Komponen</span></div>
+    <div class="menu-item"><a class="menu-link" href="#tombol"><span class="menu-icon"><i data-i="plus"></i></span>Tombol</a></div>
+    <div class="menu-item"><a class="menu-link" href="#badge"><span class="menu-icon"><i data-i="tag"></i></span>Badge &amp; status</a></div>
+    <div class="menu-item"><a class="menu-link" href="#form"><span class="menu-icon"><i data-i="pencil"></i></span>Form</a></div>
+    <div class="menu-item"><a class="menu-link" href="#kartu"><span class="menu-icon"><i data-i="layout"></i></span>Kartu &amp; statistik</a></div>
+    <div class="menu-item"><a class="menu-link" href="#tabel"><span class="menu-icon"><i data-i="table"></i></span>Tabel</a></div>
+    <div class="menu-item"><a class="menu-link" href="#overlay"><span class="menu-icon"><i data-i="square"></i></span>Modal, toast, dropzone</a></div>
+  </div></div>
+</aside>
+<div class="app-sidebar-overlay" id="ov"></div>
+<div class="app-wrapper">
+  <header class="app-header" id="hd">
+    <button class="btn btn-icon btn-light d-lg-none" id="burger" aria-label="Menu"><i data-i="menu"></i></button>
+    <span class="ms-auto"></span>
+    <button class="btn btn-icon btn-light" id="theme" aria-label="Ganti tema"></button>
+  </header>
+  <div class="app-toolbar"><div><h1 class="page-heading">UI Kit</h1><div class="breadcrumb"><span>Dunia Photo Studio</span><span class="sep">•</span><span>Design system (Metronic v8.2 demo1, dark-sidebar)</span></div></div></div>
+  <main class="app-content">
+
+  <section class="card sec" id="warna"><div class="card-header"><h2 class="card-title">Warna</h2></div><div class="card-body">
+    <div class="sw" id="swatches"></div></div></section>
+
+  <section class="card sec" id="tipografi"><div class="card-header"><h2 class="card-title">Tipografi — Inter, root 13px (12px &lt; 992px)</h2></div><div class="card-body">
+    <div class="fs-1 fw-bold mb-2">fs-1 · 22.75px · Total nilai pesanan</div>
+    <div class="fs-3 fw-bold mb-2">fs-3 · 17.55px · Judul halaman (page-heading)</div>
+    <div class="fs-6 fw-semibold mb-2">fs-6 · 13.97px · Menu sidebar / isi tabel</div>
+    <div class="fs-7 text-muted text-uppercase fw-bold mb-2">fs-7 · 12.35px · Header kolom tabel</div>
+    <div class="fs-8 text-muted">fs-8 · 11.05px · Badge</div></div></section>
+
+  <section class="card sec" id="tombol"><div class="card-header"><h2 class="card-title">Tombol</h2></div><div class="card-body">
+    <div class="row mb-4"><button class="btn btn-primary"><i data-i="plus"></i>Tambah Pesanan</button><button class="btn btn-light"><i data-i="x"></i>Batal</button><button class="btn btn-light-primary">Light primary</button><button class="btn btn-light-danger"><i data-i="trash-2"></i>Hapus</button><button class="btn btn-danger">Danger</button><button class="btn btn-primary" disabled>Disabled</button></div>
+    <div class="row"><button class="btn btn-sm btn-light-primary btn-icon" title="Detail pesanan"><i data-i="eye"></i></button><button class="btn btn-sm btn-light-primary btn-icon" title="Catat pembayaran"><i data-i="wallet"></i></button><button class="btn btn-sm btn-light-primary btn-icon" title="Ubah"><i data-i="pencil"></i></button><button class="btn btn-sm btn-light-danger btn-icon" title="Hapus"><i data-i="trash-2"></i></button><span class="text-muted fs-7">Tombol aksi baris tabel: <code>btn btn-sm btn-icon btn-light-*</code></span></div></div></section>
+
+  <section class="card sec" id="badge"><div class="card-header"><h2 class="card-title">Badge &amp; pemetaan status</h2></div><div class="card-body">
+    <div class="row mb-4"><span class="badge badge-light-success">Lunas</span><span class="badge badge-light-warning">Sisa Rp 50.000</span><span class="badge badge-light-danger">Belum dibayar</span><span class="text-muted fs-7">status bayar pesanan</span></div>
+    <div class="row mb-4"><span class="badge badge-light-success">Aktif</span><span class="badge badge-light-danger">Nonaktif</span><span class="badge badge-light-primary">Admin</span><span class="badge badge-light-primary">Percetakan</span><span class="text-muted fs-7">status karyawan/akun · role · kategori</span></div>
+    <div class="row"><span class="badge badge-light-danger">-2</span><span class="badge badge-light-warning">+3</span><span class="badge badge-light-success">0</span><span class="badge badge-light-danger">8 Pack (menipis)</span><span class="text-muted fs-7">selisih opname &lt;0 / &gt;0 / =0 · stok ≤ minimum</span></div></div></section>
+
+  <section class="card sec" id="form"><div class="card-header"><h2 class="card-title">Form</h2></div><div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem">
+      <div><label class="form-label required">Nama pelanggan</label><input class="form-control" placeholder="Rina Anggraini"></div>
+      <div><label class="form-label">Metode bayar</label><select class="form-select"><option>Tunai</option><option>Transfer</option><option>QRIS</option></select></div>
+      <div><label class="form-label">ID Pelanggan</label><input class="form-control" value="P03" readonly><div class="form-text">Terisi otomatis, bisa diubah saat tambah.</div></div>
+      <div><label class="form-label">Total pengeluaran</label><input class="form-control" placeholder="Dihitung otomatis" disabled></div>
+      <div><label class="form-label required">Jumlah dibayar (DP)</label><input class="form-control is-invalid" value="999999"><div class="form-error mt-2">Jumlah melebihi sisa tagihan (Rp 50.000).</div></div>
+      <div style="grid-column:1/-1"><label class="form-label">Deskripsi fasilitas</label><textarea class="form-control" rows="2"></textarea></div></div></div></section>
+
+  <section class="sec" id="kartu"><div class="stats">
+    <div class="card stat"><i data-i="banknote" class="ico"></i><span class="lbl">Total nilai pesanan</span><b class="num">Rp 400.000</b></div>
+    <div class="card stat"><i data-i="alert" class="ico"></i><span class="lbl">Barang stok menipis</span><b class="num">1</b></div>
+    <div class="card stat"><i data-i="users" class="ico"></i><span class="lbl">Pelanggan</span><b class="num">2</b></div></div></section>
+
+  <section class="card sec" id="tabel"><div class="card-header"><h2 class="card-title">Tabel</h2><div class="d-flex gap-3"><div class="search"><i data-i="search"></i><input class="form-control" placeholder="Cari pesanan"></div><button class="btn btn-primary"><i data-i="plus"></i>Tambah Pesanan</button></div></div>
+    <div class="table-responsive"><table class="table"><thead><tr><th>No. nota</th><th>Pelanggan</th><th>Tanggal</th><th>Total harga</th><th>Status bayar</th><th class="actions">Aksi</th></tr></thead><tbody>
+      <tr><td>174</td><td>P01 · Rina Anggraini</td><td>2026-10-11</td><td>Rp 100.000</td><td><span class="badge badge-light-success">Lunas</span></td><td class="actions"><button class="btn btn-sm btn-icon btn-light-primary"><i data-i="eye"></i></button><button class="btn btn-sm btn-icon btn-light-primary"><i data-i="wallet"></i></button><button class="btn btn-sm btn-icon btn-light-primary"><i data-i="pencil"></i></button><button class="btn btn-sm btn-icon btn-light-danger"><i data-i="trash-2"></i></button></td></tr>
+      <tr><td>421</td><td>P02 · Budi Santoso</td><td>2026-11-25</td><td>Rp 300.000</td><td><span class="badge badge-light-danger">Belum dibayar</span></td><td class="actions"><button class="btn btn-sm btn-icon btn-light-primary"><i data-i="eye"></i></button><button class="btn btn-sm btn-icon btn-light-primary"><i data-i="wallet"></i></button><button class="btn btn-sm btn-icon btn-light-primary"><i data-i="pencil"></i></button><button class="btn btn-sm btn-icon btn-light-danger"><i data-i="trash-2"></i></button></td></tr>
+    </tbody></table></div><div class="table-footer">2 dari 2 data</div></section>
+
+  <section class="card sec" id="overlay"><div class="card-header"><h2 class="card-title">Modal, toast, dropzone</h2></div><div class="card-body">
+    <div class="row mb-4"><button class="btn btn-light-primary" id="openM"><i data-i="wallet"></i>Buka modal pembayaran</button><button class="btn btn-light-primary" id="okT">Toast sukses</button><button class="btn btn-light-danger" id="erT">Toast galat</button></div>
+    <div class="dropzone" id="dz"><i data-i="upload"></i> Seret &amp; lepas gambar di sini, atau klik untuk memilih berkas<div class="mt-2"><button class="btn btn-sm btn-light-primary" type="button"><i data-i="camera"></i>Gunakan kamera</button></div></div></div></section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="mo"><div class="modal-content">
+  <div class="modal-header"><h3 class="modal-title">Catat Pembayaran – Nota 174</h3><button class="btn btn-icon btn-sm btn-light" data-close aria-label="Tutup"><i data-i="x"></i></button></div>
+  <div class="modal-body"><div class="info-grid"><div><span class="k">Pelanggan</span><span class="v">P01 · Rina Anggraini</span></div><div><span class="k">Sisa tagihan</span><span class="v">Rp 50.000</span></div></div>
+    <div><label class="form-label required">Tanggal bayar</label><input class="form-control" type="date"></div>
+    <div><label class="form-label">Metode bayar</label><select class="form-select"><option>Tunai</option><option>Transfer</option><option>QRIS</option></select></div>
+    <div class="full"><label class="form-label required">Jumlah dibayar (DP)</label><input class="form-control" type="number" value="50000"><div class="form-text">Sisa setelah pembayaran ini dihitung otomatis.</div></div></div>
+  <div class="modal-footer"><span class="form-error"></span><button class="btn btn-light" data-close>Batal</button><button class="btn btn-primary" data-close><i data-i="save"></i>Simpan</button></div>
+</div></div>
+<div class="toast-stack" id="ts"></div>
+
+<script>
+const P={plus:'<path d="M5 12h14M12 5v14"/>',pencil:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+'trash-2':'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6M14 11v6"/>',
+eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+save:'<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
+search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',menu:'<path d="M4 12h16M4 6h16M4 18h16"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/>',
+camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+banknote:'<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+palette:'<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.5-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16c3.1 0 5.6-2.5 5.6-5.6C21.6 6 17.4 2 12 2z"/>',
+type:'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',tag:'<path d="M12.6 2.6a2 2 0 0 0-1.4-.6H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+layout:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/>',table:'<path d="M12 3v18M3 9h18M3 15h18"/><rect width="18" height="18" x="3" y="3" rx="2"/>',square:'<rect width="18" height="18" x="3" y="3" rx="2"/>'};
+const svg=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||'')+'</svg>';
+const paint=()=>document.querySelectorAll('i[data-i]').forEach(e=>{e.outerHTML=e.className?svg(e.dataset.i).replace('<svg','<svg class="'+e.className+'"'):svg(e.dataset.i)});
+const $=s=>document.querySelector(s),R=document.documentElement;
+const COL=[['primary','#3E97FF'],['primary-active','#0095e8'],['primary-light','#f1faff'],['success','#50cd89'],['success-light','#e8fff3'],['danger','#f1416c'],['danger-light','#fff5f8'],['warning','#ffc700'],['warning-light','#fff8dd'],['info','#7239ea'],['gray-900','#071437'],['gray-700','#4B5675'],['gray-500','#99A1B7'],['gray-300','#DBDFE9'],['gray-100','#F9F9F9'],['sidebar','#131313']];
+$('#swatches').innerHTML=COL.map(([n,h])=>`<div><i style="background:${h}"></i><span><b>${n}</b><br>${h}</span></div>`).join('');
+const setT=m=>{R.dataset.theme=m;$('#theme').innerHTML='<i data-i="'+(m==='dark'?'sun':'moon')+'"></i>';paint()};
+$('#theme').onclick=()=>setT(R.dataset.theme==='dark'?'light':'dark');
+$('#burger').onclick=()=>$('#sb').classList.toggle('on');$('#ov').onclick=()=>$('#sb').classList.remove('on');
+addEventListener('scroll',()=>$('#hd').classList.toggle('scrolled',scrollY>10));
+const toast=(m,e)=>{const d=document.createElement('div');d.className='toast'+(e?' error':'');d.textContent=m;$('#ts').appendChild(d);setTimeout(()=>d.remove(),2800)};
+$('#openM').onclick=()=>$('#mo').classList.add('on');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#mo').classList.remove('on'));
+$('#mo').onclick=e=>{if(e.target.id==='mo')$('#mo').classList.remove('on')};
+$('#okT').onclick=()=>toast('Pembayaran dicatat');$('#erT').onclick=()=>toast('Tidak bisa dihapus: masih dipakai di Pembayaran.',true);
+['dragover','dragleave','drop'].forEach(t=>$('#dz').addEventListener(t,e=>{e.preventDefault();$('#dz').classList.toggle('over',t==='dragover')}));
+setT(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+</script>
+</body>
+</html>
