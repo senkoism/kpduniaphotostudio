@@ -611,8 +611,7 @@ export function createSeed(): DBState {
         "stok": 45,
         "satuan": "Pack",
         "stok_minimum": 20,
-        "harga_satuan": 38000,
-        "id_detail_pesanan": ""
+        "harga_satuan": 38000
       },
       {
         "id_barang": "B02",
@@ -621,8 +620,7 @@ export function createSeed(): DBState {
         "stok": 8,
         "satuan": "Pcs",
         "stok_minimum": 10,
-        "harga_satuan": 45000,
-        "id_detail_pesanan": "D03"
+        "harga_satuan": 45000
       },
       {
         "id_barang": "B03",
@@ -631,8 +629,7 @@ export function createSeed(): DBState {
         "stok": 12,
         "satuan": "Pack",
         "stok_minimum": 15,
-        "harga_satuan": 55000,
-        "id_detail_pesanan": ""
+        "harga_satuan": 55000
       },
       {
         "id_barang": "B04",
@@ -641,8 +638,7 @@ export function createSeed(): DBState {
         "stok": 5,
         "satuan": "Pcs",
         "stok_minimum": 5,
-        "harga_satuan": 85000,
-        "id_detail_pesanan": ""
+        "harga_satuan": 85000
       },
       {
         "id_barang": "B05",
@@ -651,8 +647,7 @@ export function createSeed(): DBState {
         "stok": 30,
         "satuan": "Lembar",
         "stok_minimum": 10,
-        "harga_satuan": 25000,
-        "id_detail_pesanan": ""
+        "harga_satuan": 25000
       },
       {
         "id_barang": "B06",
@@ -661,8 +656,7 @@ export function createSeed(): DBState {
         "stok": 4,
         "satuan": "Pcs",
         "stok_minimum": 2,
-        "harga_satuan": 180000,
-        "id_detail_pesanan": ""
+        "harga_satuan": 180000
       },
       {
         "id_barang": "B07",
@@ -671,8 +665,7 @@ export function createSeed(): DBState {
         "stok": 3,
         "satuan": "Pcs",
         "stok_minimum": 4,
-        "harga_satuan": 75000,
-        "id_detail_pesanan": ""
+        "harga_satuan": 75000
       },
       {
         "id_barang": "B08",
@@ -681,8 +674,7 @@ export function createSeed(): DBState {
         "stok": 6,
         "satuan": "Pcs",
         "stok_minimum": 3,
-        "harga_satuan": 320000,
-        "id_detail_pesanan": ""
+        "harga_satuan": 320000
       },
       {
         "id_barang": "B09",
@@ -691,8 +683,7 @@ export function createSeed(): DBState {
         "stok": 9,
         "satuan": "Pcs",
         "stok_minimum": 5,
-        "harga_satuan": 145000,
-        "id_detail_pesanan": ""
+        "harga_satuan": 145000
       },
       {
         "id_barang": "B10",
@@ -701,8 +692,7 @@ export function createSeed(): DBState {
         "stok": 60,
         "satuan": "Lembar",
         "stok_minimum": 25,
-        "harga_satuan": 2500,
-        "id_detail_pesanan": "D01"
+        "harga_satuan": 2500
       }
     ],
     "barang_masuk": [

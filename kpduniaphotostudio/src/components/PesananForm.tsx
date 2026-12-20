@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useAuth } from '../data/auth';
+import { useAccess, useAuth } from '../data/auth';
 import { ENTITIES, type Row } from '../data/entities';
 import {
   itemSubtotal,
@@ -27,7 +27,7 @@ interface PesananItemDraft {
   id_layanan: string;
   selectedNames: string[];
   legacyFoto: string;
-  legacyJumlahFoto: number;
+  copies: string;
   warna: string;
   layar: string;
 }
@@ -37,7 +37,7 @@ function emptyItem(): PesananItemDraft {
     id_layanan: '',
     selectedNames: [],
     legacyFoto: '',
-    legacyJumlahFoto: 0,
+    copies: '1',
     warna: '',
     layar: '',
   };
@@ -52,6 +52,7 @@ interface PesananFormProps {
 export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
   const { db, savePesanan } = useDB();
   const { user } = useAuth();
+  const { canManage } = useAccess();
   const { showToast } = useToast();
   const isEdit = editRow !== null;
 
@@ -100,7 +101,7 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
             id_layanan: String(d.id_layanan ?? ''),
             selectedNames: parsed.files.map((f) => f.nama),
             legacyFoto: parsed.legacy,
-            legacyJumlahFoto: Number(d.jumlah_foto ?? 0),
+            copies: String(d.jumlah_foto ?? 1),
             warna: String(d.warna ?? ''),
             layar: String(d.layar ?? ''),
           };
@@ -152,14 +153,15 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
     [db.layanan],
   );
 
-  const getItemJumlahFoto = (item: PesananItemDraft): number => {
-    if (item.selectedNames.length > 0) return item.selectedNames.length;
-    if (item.legacyFoto) return item.legacyJumlahFoto;
-    return 0;
-  };
-
   const total = items.reduce(
-    (sum, item) => sum + itemSubtotal(item.id_layanan, getItemJumlahFoto(item), db.layanan),
+    (sum, item) =>
+      sum +
+      itemSubtotal(
+        item.id_layanan,
+        Number(item.copies || 0),
+        item.selectedNames.length,
+        db.layanan,
+      ),
     0,
   );
 
@@ -193,16 +195,6 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
   };
 
   const handleRemoveItem = (idx: number) => {
-    const target = items[idx];
-    if (target?.id_detail_pesanan) {
-      const usedByBarang = db.barang.some(
-        (b) => String(b.id_detail_pesanan ?? '') === target.id_detail_pesanan,
-      );
-      if (usedByBarang) {
-        setError('Tidak bisa menghapus item: masih dipakai di Barang.');
-        return;
-      }
-    }
     setItems((prev) => prev.filter((_, i) => i !== idx));
     if (error) setError('');
   };
@@ -226,6 +218,7 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
       items: items.map((item) => ({
         id_layanan: item.id_layanan,
         hasFoto: item.selectedNames.length > 0 || Boolean(item.legacyFoto),
+        copies: item.copies.trim() === '' ? 0 : Number(item.copies),
       })),
     });
 
@@ -248,7 +241,6 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
       const selectedFotos = item.selectedNames
         .map((n) => poolByName.get(n))
         .filter((f): f is FotoItem => Boolean(f));
-      const jumlahFoto = getItemJumlahFoto(item);
       const fotoDipilih =
         selectedFotos.length > 0 ? serializeFoto(selectedFotos) : item.legacyFoto;
 
@@ -257,7 +249,7 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
         no_nota: noNota,
         id_layanan: item.id_layanan,
         foto_dipilih: fotoDipilih,
-        jumlah_foto: jumlahFoto,
+        jumlah_foto: Number(item.copies),
         warna: item.warna,
         layar: item.layar.trim(),
       };
@@ -320,10 +312,14 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
                 setIdPelanggan(val);
                 if (error) setError('');
               }}
-              footerAction={{
-                label: 'Tambah pelanggan baru',
-                onClick: () => setQuickPelangganOpen(true),
-              }}
+              footerAction={
+                canManage('pelanggan')
+                  ? {
+                      label: 'Tambah pelanggan baru',
+                      onClick: () => setQuickPelangganOpen(true),
+                    }
+                  : undefined
+              }
             />
           </div>
 
@@ -417,8 +413,9 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
             </div>
 
             {items.map((item, idx) => {
-              const jumlahFoto = getItemJumlahFoto(item);
-              const sub = itemSubtotal(item.id_layanan, jumlahFoto, db.layanan);
+              const fotoCount = item.selectedNames.length;
+              const copiesNum = Math.max(0, Number(item.copies || 0));
+              const sub = itemSubtotal(item.id_layanan, copiesNum, fotoCount, db.layanan);
 
               return (
                 <div key={item.id_detail_pesanan ?? `new-${idx}`} className="item-block">
@@ -447,14 +444,19 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
                   </div>
 
                   <div>
-                    <label className="form-label">Jumlah foto</label>
+                    <label className="form-label required">Jumlah copy</label>
                     <input
                       type="number"
+                      min={1}
+                      step={1}
                       className="form-control"
-                      aria-label={`Jumlah foto item ${idx + 1}`}
-                      value={jumlahFoto}
-                      readOnly
+                      aria-label={`Jumlah copy item ${idx + 1}`}
+                      value={item.copies}
+                      onChange={(e) => updateItem(idx, { copies: e.target.value })}
                     />
+                    <div className="form-text">
+                      {fotoCount} foto × {copiesNum} copy = {fotoCount * copiesNum} cetak
+                    </div>
                   </div>
 
                   <div className="full">

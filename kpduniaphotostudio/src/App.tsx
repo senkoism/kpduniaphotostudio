@@ -1,7 +1,7 @@
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/Toast';
-import { AuthProvider, useAuth } from './data/auth';
+import { AuthProvider, useAccess, useAuth } from './data/auth';
 import { DASHBOARD_ENTITY_KEYS, ENTITIES, type EntityKey } from './data/entities';
 import { DBProvider } from './data/store';
 import { Dashboard } from './pages/Dashboard';
@@ -10,6 +10,7 @@ import { Login } from './pages/Login';
 
 function AppShell() {
   const { user } = useAuth();
+  const { canView } = useAccess();
   const location = useLocation();
 
   if (location.pathname === '/login') {
@@ -29,7 +30,13 @@ function AppShell() {
       <Routes>
         <Route path="/dashboard" element={<Dashboard />} />
         {DASHBOARD_ENTITY_KEYS.map((key) => (
-          <Route key={key} path={`/${key}`} element={<EntityRoute entityKey={key} />} />
+          <Route
+            key={key}
+            path={`/${key}`}
+            element={
+              canView(key) ? <EntityRoute entityKey={key} /> : <Navigate to="/dashboard" replace />
+            }
+          />
         ))}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

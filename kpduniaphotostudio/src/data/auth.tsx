@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { EntityKey } from './entities';
+import { canManage, canView } from './permissions';
 import { useDB } from './store';
 
 const SESSION_KEY = 'dps_session';
@@ -114,5 +116,15 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
+}
+
+export function useAccess() {
+  const { user } = useAuth();
+  const role = user?.role ?? '';
+  return {
+    role,
+    canView: (key: EntityKey) => canView(role, key),
+    canManage: (key: EntityKey) => canManage(role, key),
+  };
 }
 
