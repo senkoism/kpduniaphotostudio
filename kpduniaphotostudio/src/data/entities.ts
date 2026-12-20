@@ -6,11 +6,13 @@ export type EntityKey =
   | 'detail_pesanan'
   | 'pembayaran'
   | 'layanan'
+  | 'detail_layanan_barang'
   | 'karyawan'
   | 'akun'
   | 'supplier'
   | 'barang'
   | 'barang_masuk'
+  | 'barang_keluar'
   | 'opname_barang';
 
 export type FieldType =
@@ -137,6 +139,19 @@ export const ENTITIES: Record<EntityKey, Entity> = {
       { name: 'deskripsi_fasilitas', label: 'Deskripsi fasilitas', type: 'textarea' },
     ],
   },
+  detail_layanan_barang: {
+    key: 'detail_layanan_barang',
+    title: 'Detail Layanan Barang',
+    icon: 'boxes',
+    pk: ['id_detail_layanan_barang'],
+    idPrefix: 'DLB',
+    fields: [
+      { name: 'id_detail_layanan_barang', label: 'ID Detail Layanan Barang', type: 'text', required: true },
+      { name: 'id_layanan', label: 'Layanan', type: 'ref', ref: 'layanan', required: true },
+      { name: 'id_barang', label: 'Barang', type: 'ref', ref: 'barang', required: true },
+      { name: 'jumlah_pakai', label: 'Jumlah pakai', type: 'number', required: true, min: 1 },
+    ],
+  },
   karyawan: {
     key: 'karyawan',
     title: 'Karyawan',
@@ -220,6 +235,20 @@ export const ENTITIES: Record<EntityKey, Entity> = {
       { name: 'total_pengeluaran', label: 'Total pengeluaran', type: 'number', money: true, auto: true },
     ],
   },
+  barang_keluar: {
+    key: 'barang_keluar',
+    title: 'Barang Keluar',
+    icon: 'package-minus',
+    pk: ['id_barang_keluar'],
+    idPrefix: 'BK',
+    fields: [
+      { name: 'id_barang_keluar', label: 'ID Barang Keluar', type: 'text' },
+      { name: 'id_detail_pesanan', label: 'Detail pesanan', type: 'ref', ref: 'detail_pesanan' },
+      { name: 'id_barang', label: 'Barang', type: 'ref', ref: 'barang' },
+      { name: 'nama_barang', label: 'Nama barang', type: 'text' },
+      { name: 'jumlah_digunakan', label: 'Jumlah digunakan', type: 'number' },
+    ],
+  },
   opname_barang: {
     key: 'opname_barang',
     title: 'Opname Barang',
@@ -246,10 +275,12 @@ export const DASHBOARD_ENTITY_KEYS: EntityKey[] = [
   'pembayaran',
   'pelanggan',
   'layanan',
+  'detail_layanan_barang',
   'karyawan',
   'akun',
   'barang',
   'barang_masuk',
+  'barang_keluar',
   'supplier',
   'opname_barang',
 ];

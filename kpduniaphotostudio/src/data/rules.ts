@@ -111,6 +111,15 @@ export function nextNota(rows: Row[]): string {
 export function refLabel(entityKey: EntityKey, id: string | number | undefined, db: DBState): string {
   if (id === undefined || id === null || id === '') return '';
   const idStr = String(id);
+  if (entityKey === 'detail_pesanan') {
+    const detail = db.detail_pesanan.find((d) => String(d.id_detail_pesanan ?? '') === idStr);
+    if (!detail) return idStr;
+    const noNota = String(detail.no_nota ?? '');
+    const idLayanan = String(detail.id_layanan ?? '');
+    const layanan = db.layanan.find((l) => String(l.id_layanan ?? '') === idLayanan);
+    const namaLayanan = layanan ? String(layanan.nama_layanan ?? idLayanan) : idLayanan;
+    return `${idStr} · Nota ${noNota} · ${namaLayanan}`;
+  }
   const target = ENTITIES[entityKey];
   if (!target.labelField) return idStr;
   const pkCol = target.pk[0];
@@ -118,6 +127,10 @@ export function refLabel(entityKey: EntityKey, id: string | number | undefined, 
   if (!found) return idStr;
   const name = found[target.labelField];
   return name ? `${idStr} · ${String(name)}` : idStr;
+}
+
+export function jumlahCetak(fotoCount: number, copies: number): number {
+  return Math.max(1, fotoCount) * Number(copies || 0);
 }
 
 export function itemSubtotal(
@@ -128,7 +141,7 @@ export function itemSubtotal(
 ): number {
   const found = layananRows.find((l) => String(l.id_layanan ?? '') === idLayanan);
   const harga = Number(found?.harga_dasar ?? 0);
-  return harga * Math.max(1, fotoCount) * Number(copies || 0);
+  return harga * jumlahCetak(fotoCount, copies);
 }
 
 export function orderTotal(items: Row[], layananRows: Row[]): number {
@@ -312,6 +325,24 @@ export function validateEntity(
     }
   }
 
+  if (entityKey === 'detail_layanan_barang') {
+    const idLayanan = String(row.id_layanan ?? '').trim();
+    const idBarang = String(row.id_barang ?? '').trim();
+    const dup = db.detail_layanan_barang.some(
+      (r) =>
+        String(r.id_detail_layanan_barang ?? '') !== (editPk ?? '') &&
+        String(r.id_layanan ?? '').trim() === idLayanan &&
+        String(r.id_barang ?? '').trim() === idBarang,
+    );
+    if (dup) {
+      return `Barang ${idBarang} sudah terdaftar untuk layanan ${idLayanan}.`;
+    }
+    const jumlahPakai = Number(row.jumlah_pakai);
+    if (!Number.isInteger(jumlahPakai) || jumlahPakai < 1) {
+      return 'Jumlah pakai harus bilangan bulat minimal 1.';
+    }
+  }
+
   return null;
 }
 
@@ -386,4 +417,127 @@ export function validatePesanan(input: PesananValidationInput): string | null {
   }
 
   return null;
+}
+
+export interface StokPlan {
+  error: string | null;
+  barang: Row[];
+  barang_keluar: Row[];
+}
+
+export function planStok(state: DBState, noNota: string, finalItems: Row[]): StokPlan {
+  const oldIds = new Set(
+    state.detail_pesanan
+      .filter((d) => String(d.no_nota ?? '') === noNota)
+      .map((d) => String(d.id_detail_pesanan ?? '')),
+  );
+
+  const existing = state.barang_keluar.filter((bk) =>
+    oldIds.has(String(bk.id_detail_pesanan ?? '')),
+  );
+  const trackedIds = new Set(existing.map((bk) => String(bk.id_detail_pesanan ?? '')));
+
+  const processedItems = finalItems.filter((item) => {
+    const idDetail = String(item.id_detail_pesanan ?? '');
+    return !oldIds.has(idDetail) || trackedIds.has(idDetail);
+  });
+
+  const desired: Array<{ id_detail_pesanan: string; id_barang: string; jumlah: number }> = [];
+  for (const item of processedItems) {
+    const idDetail = String(item.id_detail_pesanan ?? '');
+    const idLayanan = String(item.id_layanan ?? '');
+    const fotoCount = parseFoto(item.foto_dipilih).files.length;
+    const copies = Number(item.jumlah_foto ?? 0);
+    const cetak = jumlahCetak(fotoCount, copies);
+
+    for (const resep of state.detail_layanan_barang) {
+      if (String(resep.id_layanan ?? '') !== idLayanan) continue;
+      const jumlah = Number(resep.jumlah_pakai ?? 0) * cetak;
+      if (jumlah > 0) {
+        desired.push({
+          id_detail_pesanan: idDetail,
+          id_barang: String(resep.id_barang ?? ''),
+          jumlah,
+        });
+      }
+    }
+  }
+
+  const desiredByBarang = new Map<string, number>();
+  for (const d of desired) {
+    desiredByBarang.set(d.id_barang, (desiredByBarang.get(d.id_barang) ?? 0) + d.jumlah);
+  }
+
+  const existingByBarang = new Map<string, number>();
+  for (const e of existing) {
+    const idBarang = String(e.id_barang ?? '');
+    existingByBarang.set(
+      idBarang,
+      (existingByBarang.get(idBarang) ?? 0) + Number(e.jumlah_digunakan ?? 0),
+    );
+  }
+
+  const deltaByBarang = new Map<string, number>();
+  for (const b of state.barang) {
+    const idBarang = String(b.id_barang ?? '');
+    const delta = (desiredByBarang.get(idBarang) ?? 0) - (existingByBarang.get(idBarang) ?? 0);
+    deltaByBarang.set(idBarang, delta);
+
+    const stok = Number(b.stok ?? 0);
+    if (delta > 0 && stok - delta < 0) {
+      const nama = String(b.nama_barang ?? idBarang);
+      const satuan = String(b.satuan ?? '');
+      return {
+        error: `Stok ${nama} tidak cukup: tersisa ${stok} ${satuan}, dibutuhkan ${delta} ${satuan}.`,
+        barang: state.barang,
+        barang_keluar: state.barang_keluar,
+      };
+    }
+  }
+
+  const existingPairId = new Map<string, string>();
+  for (const e of existing) {
+    const key = `${String(e.id_detail_pesanan ?? '')}\0${String(e.id_barang ?? '')}`;
+    existingPairId.set(key, String(e.id_barang_keluar ?? ''));
+  }
+
+  const barangNameMap = new Map(
+    state.barang.map((b) => [String(b.id_barang ?? ''), String(b.nama_barang ?? '')]),
+  );
+
+  const keptBarangKeluar = state.barang_keluar.filter(
+    (bk) => !oldIds.has(String(bk.id_detail_pesanan ?? '')),
+  );
+  const accumulated: Row[] = [...keptBarangKeluar, ...existing];
+  const newEntries: Row[] = [];
+
+  for (const d of desired) {
+    const key = `${d.id_detail_pesanan}\0${d.id_barang}`;
+    const existingId = existingPairId.get(key);
+    const idBk = existingId || nextId(ENTITIES.barang_keluar, accumulated);
+    const row: Row = {
+      id_barang_keluar: idBk,
+      id_detail_pesanan: d.id_detail_pesanan,
+      id_barang: d.id_barang,
+      nama_barang: barangNameMap.get(d.id_barang) ?? d.id_barang,
+      jumlah_digunakan: d.jumlah,
+    };
+    if (!existingId) {
+      accumulated.push(row);
+    }
+    newEntries.push(row);
+  }
+
+  const nextBarang = state.barang.map((b) => {
+    const idBarang = String(b.id_barang ?? '');
+    const delta = deltaByBarang.get(idBarang) ?? 0;
+    if (delta === 0) return b;
+    return { ...b, stok: Number(b.stok ?? 0) - delta };
+  });
+
+  return {
+    error: null,
+    barang: nextBarang,
+    barang_keluar: [...keptBarangKeluar, ...newEntries],
+  };
 }

@@ -1,5 +1,6 @@
 import {
   Banknote,
+  Boxes,
   Camera,
   ClipboardCheck,
   Contact,
@@ -11,6 +12,7 @@ import {
   Menu,
   Moon,
   Package,
+  PackageMinus,
   PackagePlus,
   Pencil,
   Plus,
@@ -36,7 +38,9 @@ export type IconName =
   | 'contact'
   | 'key-round'
   | 'package'
+  | 'package-minus'
   | 'package-plus'
+  | 'boxes'
   | 'truck'
   | 'clipboard-check'
   | 'banknote'
@@ -64,7 +68,9 @@ const ICON_MAP = {
   contact: Contact,
   'key-round': KeyRound,
   package: Package,
+  'package-minus': PackageMinus,
   'package-plus': PackagePlus,
+  boxes: Boxes,
   truck: Truck,
   'clipboard-check': ClipboardCheck,
   banknote: Banknote,

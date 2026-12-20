@@ -802,6 +802,21 @@ export function createSeed(): DBState {
         "selisih": 0,
         "keterangan_opname": "Koreksi"
       }
-    ]
+    ],
+    "detail_layanan_barang": [
+      {
+        "id_detail_layanan_barang": "DLB01",
+        "id_layanan": "L01",
+        "id_barang": "B10",
+        "jumlah_pakai": 1
+      },
+      {
+        "id_detail_layanan_barang": "DLB02",
+        "id_layanan": "L04",
+        "id_barang": "B05",
+        "jumlah_pakai": 1
+      }
+    ],
+    "barang_keluar": []
   };
 }
