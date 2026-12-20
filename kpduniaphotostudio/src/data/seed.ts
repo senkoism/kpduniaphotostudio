@@ -48,7 +48,7 @@ export function createSeed(): DBState {
       {
         "id_karyawan": "K01",
         "nama_karyawan": "Meursault",
-        "role": "Admin",
+        "role": "Owner",
         "jenis_kelamin": "Laki-laki",
         "status_karyawan": "Aktif",
         "nomor_telepon": "0811-2233-4455"
@@ -71,7 +71,7 @@ export function createSeed(): DBState {
       },
       {
         "id_karyawan": "K04",
-        "nama_karyawan": "Rody",
+        "nama_karyawan": "Rodion",
         "role": "Editor",
         "jenis_kelamin": "Perempuan",
         "status_karyawan": "Aktif",
@@ -90,7 +90,7 @@ export function createSeed(): DBState {
       {
         "id_akun": "A01",
         "id_karyawan": "K01",
-        "username": "meursault.admin",
+        "username": "meursault.owner",
         "password": "password123",
         "tanggal_dibuat": "2026-01-15",
         "status_akun": "Aktif"
