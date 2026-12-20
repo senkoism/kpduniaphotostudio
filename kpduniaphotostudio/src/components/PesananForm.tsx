@@ -6,6 +6,7 @@ import {
   joinDateTime,
   nextNota,
   parseFoto,
+  planStok,
   refLabel,
   rp,
   serializeFoto,
@@ -254,6 +255,16 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
         layar: item.layar.trim(),
       };
     });
+
+    const checkItems = detailRows.map((row, idx) => ({
+      ...row,
+      id_detail_pesanan: String(row.id_detail_pesanan ?? '').trim() || `__new_${idx}`,
+    }));
+    const stokCheck = planStok(db, noNota, checkItems);
+    if (stokCheck.error) {
+      setError(stokCheck.error);
+      return;
+    }
 
     if (savePesanan(isEdit ? 'edit' : 'add', pesananRow, detailRows)) {
       showToast(isEdit ? 'Perubahan disimpan' : 'Pesanan ditambahkan');

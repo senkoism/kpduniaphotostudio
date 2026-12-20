@@ -195,6 +195,10 @@ export function EntityPage({ entity }: EntityPageProps) {
               <span className="text-muted fs-7">
                 Pembayaran dicatat dari menu Pesanan (ikon dompet).
               </span>
+            ) : entity.key === 'barang_keluar' ? (
+              <span className="text-muted fs-7">
+                Barang keluar dicatat otomatis saat pesanan disimpan.
+              </span>
             ) : allowManage ? (
               <button type="button" className="btn btn-primary" onClick={handleOpenAdd}>
                 <Icon name="plus" />
@@ -220,8 +224,12 @@ export function EntityPage({ entity }: EntityPageProps) {
                 <tr>
                   <td colSpan={colCount} className="table-empty">
                     {rows.length === 0
-                      ? `Belum ada data. Klik “Tambah ${entity.title}” untuk memulai.`
-                      : 'Tidak ada hasil untuk pencarian ini.'}
+                        ? entity.key === 'barang_keluar'
+                          ? 'Belum ada data. Barang keluar dicatat otomatis saat pesanan disimpan.'
+                          : entity.key === 'pembayaran'
+                            ? 'Belum ada data. Pembayaran dicatat dari menu Pesanan (ikon dompet).'
+                            : `Belum ada data. Klik “Tambah ${entity.title}” untuk memulai.`
+                        : 'Tidak ada hasil untuk pencarian ini.'}
                   </td>
                 </tr>
               ) : (

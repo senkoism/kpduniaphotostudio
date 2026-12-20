@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useReducer, type ReactNode } from 'react';
 import { ENTITIES, ENTITY_KEYS, type DBState, type EntityKey, type Row } from './entities';
-import { computeAutoFields, nextId, orderTotal, pkKey, recalcBayar } from './rules';
+import { computeAutoFields, nextId, orderTotal, pkKey, planStok, recalcBayar } from './rules';
 import { createSeed } from './seed';
 import { useToast } from '../components/Toast';
 
@@ -76,6 +76,9 @@ function dbReducer(state: DBState, action: Action): DBState {
         return fullItem;
       });
 
+      const stokPlan = planStok(state, noNota, finalItems);
+      if (stokPlan.error) return state;
+
       const totalHarga = orderTotal(finalItems, state.layanan);
       const pesananRow: Row = { ...action.pesanan, total_harga: totalHarga };
 
@@ -92,13 +95,18 @@ function dbReducer(state: DBState, action: Action): DBState {
         pesanan: nextPesanan,
         detail_pesanan: nextDetails,
         pembayaran: nextPembayaran,
+        barang: stokPlan.barang,
+        barang_keluar: stokPlan.barang_keluar,
       };
     }
     case 'REMOVE_PESANAN': {
+      const stokPlan = planStok(state, action.noNota, []);
       return {
         ...state,
         pesanan: state.pesanan.filter((p) => String(p.no_nota ?? '') !== action.noNota),
         detail_pesanan: state.detail_pesanan.filter((d) => String(d.no_nota ?? '') !== action.noNota),
+        barang: stokPlan.barang,
+        barang_keluar: stokPlan.barang_keluar,
       };
     }
     case 'SAVE_PEMBAYARAN': {
@@ -176,9 +184,20 @@ export function DBProvider({ children }: { children: ReactNode }) {
   );
 
   const savePesanan = useCallback(
-    (mode: 'add' | 'edit', pesanan: Row, items: Row[]) =>
-      commit({ type: 'SAVE_PESANAN', mode, pesanan, items }),
-    [commit],
+    (mode: 'add' | 'edit', pesanan: Row, items: Row[]) => {
+      const noNota = String(pesanan.no_nota ?? '');
+      const checkItems = items.map((item, idx) => ({
+        ...item,
+        id_detail_pesanan: String(item.id_detail_pesanan ?? '').trim() || `__new_${idx}`,
+      }));
+      const preCheck = planStok(db, noNota, checkItems);
+      if (preCheck.error) {
+        showToast(preCheck.error, true);
+        return false;
+      }
+      return commit({ type: 'SAVE_PESANAN', mode, pesanan, items });
+    },
+    [commit, db, showToast],
   );
 
   const removePesanan = useCallback(

@@ -31,6 +31,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Pelanggan', to: '/pelanggan', icon: 'users', entityKey: 'pelanggan' },
       { label: 'Layanan', to: '/layanan', icon: 'camera', entityKey: 'layanan' },
+      { label: 'Detail Layanan Barang', to: '/detail_layanan_barang', icon: 'boxes', entityKey: 'detail_layanan_barang' },
       { label: 'Karyawan', to: '/karyawan', icon: 'contact', entityKey: 'karyawan' },
       { label: 'Akun', to: '/akun', icon: 'key-round', entityKey: 'akun' },
     ],
@@ -40,6 +41,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Barang', to: '/barang', icon: 'package', entityKey: 'barang' },
       { label: 'Barang Masuk', to: '/barang_masuk', icon: 'package-plus', entityKey: 'barang_masuk' },
+      { label: 'Barang Keluar', to: '/barang_keluar', icon: 'package-minus', entityKey: 'barang_keluar' },
       { label: 'Supplier', to: '/supplier', icon: 'truck', entityKey: 'supplier' },
       { label: 'Opname Barang', to: '/opname_barang', icon: 'clipboard-check', entityKey: 'opname_barang' },
     ],

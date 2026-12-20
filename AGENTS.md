@@ -55,7 +55,7 @@ src/
   data/
     entities.ts                     # konfigurasi entitas — §6
     seed.ts                         # data awal (sudah dimigrasi ke skema baru, §9.2)
-    rules.ts                        # nextId, nextNota, recalcBayar, payStatus, canDelete, rp(), validasi, tanggal-jam, foto
+    rules.ts                        # nextId, nextNota, recalcBayar, payStatus, canDelete, planStok, rp(), validasi, tanggal-jam, foto
     store.tsx                       # DBContext + useReducer + persist localStorage
     auth.tsx                        # AuthContext: login/logout/sesi (dps_session)        [Revisi]
     permissions.ts                  # matriks hak akses per role — §4.13                 [Tahap 2]
@@ -84,10 +84,12 @@ Sidebar (urutan dan ikon Lucide **persis**, tidak berubah):
 | | Pembayaran | `/pembayaran` | `wallet` |
 | Data master | Pelanggan | `/pelanggan` | `users` |
 | | Layanan | `/layanan` | `camera` |
+| | Detail Layanan Barang | `/detail_layanan_barang` | `boxes` |
 | | Karyawan | `/karyawan` | `contact` |
 | | Akun | `/akun` | `key-round` |
 | Inventori | Barang | `/barang` | `package` |
 | | Barang Masuk | `/barang_masuk` | `package-plus` |
+| | Barang Keluar | `/barang_keluar` | `package-minus` |
 | | Supplier | `/supplier` | `truck` |
 | | Opname Barang | `/opname_barang` | `clipboard-check` |
 
@@ -109,7 +111,7 @@ Sidebar (urutan dan ikon Lucide **persis**, tidak berubah):
 - Pencarian: *case-insensitive*, mencocokkan semua kolom kecuali password, pada **nilai mentah**.
 - Tabel kosong: **`Belum ada data. Klik “Tambah {Entitas}” untuk memulai.`** Hasil pencarian kosong: `Tidak ada hasil untuk pencarian ini.`
 - Aksi baris: **pensil** (Ubah), **tempat sampah** (Hapus). Khusus Pesanan + **mata** (Detail) dan **dompet** (Catat pembayaran). Semua tombol ikon wajib `title` + `aria-label`.
-- Halaman **Pembayaran tidak punya tombol Tambah**; teks bantu: *"Pembayaran dicatat dari menu Pesanan (ikon dompet)."*
+- Halaman **Pembayaran** dan **Barang Keluar** tidak punya tombol Tambah; teks bantu: *"Pembayaran dicatat dari menu Pesanan (ikon dompet)."* / *"Barang keluar dicatat otomatis saat pesanan disimpan."* Halaman **Barang Keluar** hanya-baca (tanpa kolom Aksi).
 - Urutan baris = urutan penyimpanan.
 
 **Aturan render sel:**
@@ -212,12 +214,17 @@ Info (Pelanggan, Karyawan pencatat, **Tanggal pesanan**, **Tanggal selesai**, To
 
 ### 4.13 Hak akses per role (`permissions.ts`) [Tahap 2]
 - Matriks:
-  - **Owner & Admin**: `manage` semua entitas.
-  - **Kasir**: `manage` (`pesanan`, `pembayaran`, `pelanggan`, `barang_masuk`, `opname_barang`); `view` (`layanan`, `karyawan`, `supplier`, `barang`); `none` (`akun`).
+  - **Owner & Admin**: `manage` semua entitas kecuali `barang_keluar` (`view`).
+  - **Kasir**: `manage` (`pesanan`, `pembayaran`, `pelanggan`, `barang_masuk`, `opname_barang`); `view` (`layanan`, `detail_layanan_barang`, `karyawan`, `supplier`, `barang`, `barang_keluar`); `none` (`akun`).
   - **Fotografer**: `view` (`pesanan`, `layanan`, `barang`); `none` (lainnya).
   - **Editor / role lain**: `none` semua entitas (hanya Dashboard).
 - `detail_pesanan` mengikuti `pesanan`. Dashboard tampil untuk semua role.
 - Penerapan: Sidebar sembunyikan item tanpa `view` & judul grup kosong; rute tanpa `view` redirect diam-diam ke `/dashboard`; `EntityPage` sembunyikan tombol Tambah/Ubah/Hapus & kolom Aksi bila kosong (Pesanan tetap tampil ikon mata; ikon dompet hanya bila `canManage('pembayaran')`); `PesananForm` sembunyikan "Tambah pelanggan baru" bila tanpa `canManage('pelanggan')`; Dashboard tampilkan kartu/tabel hanya bila `canView` entitas sumbernya. (Kontrol tampilan demo, bukan keamanan.)
+
+### 4.14 Stok otomatis (`planStok`) [Tahap 3]
+- Resep (`detail_layanan_barang`) menyatakan barang yang terpakai untuk satu cetak sebuah layanan. Saat pesanan disimpan, sistem menghitung pemakaian barang (`jumlah_pakai × jumlahCetak(fotoCount, copies)`), mencatatnya di `barang_keluar`, dan mengurangi `barang.stok`. Mengubah atau menghapus pesanan menyesuaikan atau mengembalikan stok. Tidak ada CRUD manual untuk `barang_keluar`.
+- Barang masuk dan opname tetap **tidak** mengubah stok (§11-C); penambahan stok dilakukan manual lewat edit Barang oleh Owner.
+- `planStok(state, noNota, finalItems)` di `rules.ts` menghitung delta stok (`Σ desired − Σ existing`); pesanan lama tanpa catatan `barang_keluar` dilewati (tidak dikurangkan mundur). Bila `stok - delta < 0`, pesanan ditolak dengan pesan inline/toast tanpa mengubah state. `SAVE_PESANAN` dan `REMOVE_PESANAN` di `store.tsx` menerapkan hasil `planStok`.
 
 ---
 
@@ -393,6 +400,23 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | harga_beli_satuan | Float | number (Rupiah) | auto dari `barang.harga_satuan` |
 | total_pengeluaran | Float | number | auto = `jumlah_masuk × harga_beli_satuan` |
 
+**detail_layanan_barang** — prefix `DLB` [Tahap 3]
+| Kolom | Tipe ERD | Tipe app | Flag |
+|---|---|---|---|
+| id_detail_layanan_barang | Char(5) | string | PK, ID |
+| id_layanan | Char(5) | string | FK→layanan, req |
+| id_barang | Char(5) | string | FK→barang, req |
+| jumlah_pakai | Integer | number (bulat ≥ 1) | req |
+
+**barang_keluar** — prefix `BK` [Tahap 3]; dibuat sistem, tanpa CRUD manual
+| Kolom | Tipe ERD | Tipe app | Flag |
+|---|---|---|---|
+| id_barang_keluar | Char(5) | string | PK, ID |
+| id_detail_pesanan | Char(5) | string | FK→detail_pesanan |
+| id_barang | Char(5) | string | FK→barang |
+| nama_barang | Varchar(225) | string | salinan `barang.nama_barang` |
+| jumlah_digunakan | Integer | number | auto |
+
 **opname_barang** — prefix `O` (tidak berubah)
 | Kolom | Tipe ERD | Tipe app | Flag |
 |---|---|---|---|
@@ -421,6 +445,10 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | barang → opname_barang | 1 : 0..N | mengkoreksi (ERD menulis "memasok": typo) |
 | supplier → barang_masuk | 1 : 0..N | mengirim |
 | barang → barang_masuk | 1 : 0..N | memasok |
+| layanan → detail_layanan_barang | 1 : 0..N | membutuhkan |
+| barang → detail_layanan_barang | 1 : 0..N | memakai |
+| detail_pesanan → barang_keluar | 1 : 0..N | mengurangi |
+| barang → barang_keluar | 1 : 0..N | mengurangi |
 
 ### 6.3 Konfigurasi entitas (`entities.ts`)
 Bentuk (tambahan **[Revisi]**: `FieldType` `'datetime'`; `Field.min`/`Field.max` opsional untuk angka):
@@ -454,7 +482,7 @@ Field yang berubah: `pesanan.no_nota` (`auto: true`, bukan lagi `required` input
 
 ### 7.2 Hapus data
 - Generik: bila nilai PK dipakai sebagai referensi di entitas mana pun → blokir toast **`Tidak bisa dihapus: masih dipakai di {Judul Entitas}.`**
-- **Pesanan**: hapus pesanan ikut menghapus semua `detail_pesanan`-nya. **Blokir** bila ada `pembayaran` yang merujuk nota itu (pesan sama, entitas penyebab: Pembayaran).
+- **Pesanan**: hapus pesanan ikut menghapus semua `detail_pesanan`-nya dan mengembalikan stok via `planStok` (cascade hapus `barang_keluar` nota itu). **Blokir** bila ada `pembayaran` yang merujuk nota itu (pesan sama, entitas penyebab: Pembayaran).
 - **Akun yang sedang dipakai login tidak boleh dihapus** (§8). [Revisi]
 - Hapus pembayaran → boleh; lalu `recalcBayar(no_nota)`.
 
@@ -478,9 +506,9 @@ recalcBayar(nota): urutkan menurut tanggal_bayar lalu id_pembayaran;
 - `tanggal_selesai` **tidak boleh sebelum** `tanggal_pesanan`; bila tanggal sama dan keduanya punya jam, jam selesai tidak boleh lebih awal.
 - Karyawan pencatat: lihat §4.4.
 
-### 7.5 Inventori (tidak berubah)
+### 7.5 Inventori & stok otomatis [Tahap 3]
 - `total_pengeluaran` dan `selisih` dihitung otomatis saat simpan.
-- **Tidak ada efek samping ke `barang.stok`** (§11-C). "Stok menipis" = `stok ≤ stok_minimum`.
+- `barang.stok` berkurang/bertambah otomatis **hanya** saat simpan/ubah/hapus pesanan via `planStok` (§4.14). Barang masuk dan opname tetap **tidak** mengubah `barang.stok` (§11-C). "Stok menipis" = `stok ≤ stok_minimum`.
 
 ### 7.6 Akun & login [Revisi]
 - `username` **unik** (tanpa membedakan huruf besar/kecil, setelah *trim*). Satu karyawan **maksimal satu akun** (1:1 di ERD). Dicek di `validateEntity('akun', …)`; saat *ubah*, baris itu sendiri dikecualikan.
@@ -526,6 +554,9 @@ recalcBayar(nota): urutkan menurut tanggal_bayar lalu id_pembayaran;
 | **Login: salah** [Revisi] | `Username atau password salah.` |
 | **Login: nonaktif** [Revisi] | `Akun atau karyawan tidak aktif.` |
 | **Penyimpanan penuh** [Revisi teks] | `Penyimpanan penuh; hapus foto atau bukti bayar yang tidak perlu.` |
+| **Stok kurang saat simpan pesanan** [Tahap 3] | `Stok {nama_barang} tidak cukup: tersisa {stok} {satuan}, dibutuhkan {n} {satuan}.` |
+| **Resep layanan–barang ganda** [Tahap 3] | `Barang {id_barang} sudah terdaftar untuk layanan {id_layanan}.` |
+| **Jumlah pakai resep tidak valid** [Tahap 3] | `Jumlah pakai harus bilangan bulat minimal 1.` |
 
 (Teks lama "Pesanan: nota kosong", "No. nota {no} sudah ada.", "Pesanan: jumlah foto", "Layanan {id} muncul dua kali…" **dihapus** — tidak berlaku lagi.)
 
@@ -545,6 +576,7 @@ Seed lama disalin verbatim **kecuali** perubahan berikut (tidak ada perubahan la
 3. `pesanan`: kunci `selesai` → `tanggal_selesai`; isi yang kosong: nota `389` → `2026-12-22`, `450` → `2026-12-22`, `472` → `2026-12-23`, `498` → `2026-12-24`. `total_harga` **tidak diubah**.
 4. `detail_pesanan`: tambah `id_detail_pesanan` berurutan **`D01`…`D19` mengikuti urutan baris seed saat ini**; hapus `ukuran` dan `subtotal`; `foto_dipilih` (teks legacy) dan `jumlah_foto` tetap.
 5. `barang`: hapus `no_nota` dan `id_layanan`; **tidak** ada `id_detail_pesanan`.
+6. `detail_layanan_barang`: `DLB01` (`L01`→`B10`, `jumlah_pakai: 1`), `DLB02` (`L04`→`B05`, `jumlah_pakai: 1`); `barang_keluar`: `[]`. [Tahap 3]
 
 ### 9.3 Aturan simpan
 - Muat saat start; kosong/korup → seed. Setiap perubahan → simpan, dibungkus `try/catch`; gagal (kuota) → toast `Penyimpanan penuh; hapus foto atau bukti bayar yang tidak perlu.` dan jangan crash.
@@ -557,7 +589,7 @@ Seed lama disalin verbatim **kecuali** perubahan berikut (tidak ada perubahan la
 
 ## 10. Cakupan: yang TIDAK dikerjakan
 
-Backend / API / database · registrasi / reset password / token · grafik · ekspor/cetak · pagination & sorting · menu Detail Pesanan · minimize sidebar · i18n · pengujian otomatis (kecuali diminta) · efek stok dari barang masuk/opname · perubahan skema ERD · migrasi data lama dari `dps_db`.
+Backend / API / database · registrasi / reset password / token · grafik · ekspor/cetak · pagination & sorting · menu Detail Pesanan · minimize sidebar · i18n · pengujian otomatis (kecuali diminta) · stok dari barang masuk/opname · perubahan skema ERD · migrasi data lama dari `dps_db`.
 
 ---
 
@@ -569,7 +601,7 @@ Tanda ⭐ = **keputusan baru dari revisi; user sebaiknya mengonfirmasi**.
 |---|---|---|
 | A | `bukti_data` bukan kolom ERD | Simpan di `localStorage` saja |
 | B | Tipe ERD tak cocok dengan data: `foto_dipilih` = blob, `Date/Time` di banyak kolom, `no_nota`/ID `Char(5)` | `foto_dipilih` = JSON string (§9.3). Hanya **pesanan** yang punya jam; kolom Date/Time lain tetap tanggal saja. **Tidak** memvalidasi panjang 5 karakter |
-| C | Barang masuk / opname tidak mengubah `barang.stok` | Tidak mengubah |
+| C | Barang masuk / opname tidak mengubah `barang.stok` | Tetap tidak mengubah (stok otomatis hanya dari pesanan via `planStok`, §4.14) |
 | D | Relasi `akun ↔ karyawan` 1:1 | ⭐ **Sekarang ditegakkan** (§7.6) karena akun dipakai login |
 | F | Seed `PA_03` (nota 421) `DP = 0` | Salin apa adanya |
 | G | **Typo ERD**: `pelanggan.id_akun` (seharusnya `id_pelanggan`), `pembayaran.tangal_bayar` (→ `tanggal_bayar`), verb barang–opname "memasok" (→ mengkoreksi) | Pakai §6; **laporkan ke user agar ERD diperbaiki** |
@@ -584,6 +616,13 @@ Tanda ⭐ = **keputusan baru dari revisi; user sebaiknya mengonfirmasi**.
 | P | ⭐ Format `no_nota` otomatis | Angka maks + 1 tanpa pad |
 | Q | ⭐ `harga_beli_satuan` pada `barang_masuk` | Tetap kolom (ERD tidak berubah), terisi otomatis dari `barang.harga_satuan` (bukan input) |
 | R | ⭐ `barang.id_detail_pesanan` | Dihapus penuh dari aplikasi (ERD menyusul) |
+| S | ⭐ Cakupan stok otomatis | Hanya pesanan (`planStok`); barang masuk & opname belum mengubah stok |
+| T | ⭐ Stok kurang saat simpan pesanan | Ditolak dengan pesan jelas (tanpa stok minus) |
+| U | ⭐ Pesanan lama tanpa `barang_keluar` | Tidak dikurangkan mundur dan dilewati saat diedit |
+| V | ⭐ Satuan resep | `jumlah_pakai` bulat ≥ 1 sesuai satuan stok (`B01` Pack belum diberi resep) |
+| W | ⭐ Izin tabel baru & nama menu | Sesuai matriks §4.13; nama menu memakai nama entitas ERD |
+| X | ⭐ `barang_keluar.nama_barang` | Disimpan sebagai salinan sesuai ERD |
+| Y | ⭐ Relasi `detail_pesanan`–`barang_keluar` | Diimplementasikan `1 : 0..N` |
 
 ---
 
@@ -610,6 +649,8 @@ Tanda ⭐ = **keputusan baru dari revisi; user sebaiknya mengonfirmasi**.
 11. **Barang Masuk**: pilih `B01`, jumlah `3` → harga beli `Rp 38.000` (readonly), footer `Total pengeluaran: Rp 114.000`; opname 10/8 → selisih `-2`; stok menipis tampil di Dashboard dan berbadge `(menipis)`.
 12. **Bukti bayar**: seret, pilih berkas, kamera (+fallback); PDF ditolak; **Lihat** menampilkan gambar.
 13. Tema dan data bertahan setelah refresh; `npm run build` tanpa galat TypeScript; situs Vercel memuat tanpa konfigurasi tambahan.
+14. **[Tahap 3]** `Detail Layanan Barang` (2 baris, CRUD Owner, Kasir view-only) dan `Barang Keluar` (hanya-baca, tanpa tombol Tambah/Aksi).
+15. **[Tahap 3]** Tambah/ubah/hapus pesanan dengan layanan ber-resep (`L01`→`B10`, `L04`→`B05`) mengurangi/menyesuaikan/mengembalikan `barang.stok` dan memperbarui `barang_keluar`; stok kurang ditolak; pesanan seed lama `174` tidak dikurangkan mundur; validasi resep unik & `jumlah_pakai` bulat ≥ 1.
 
 **Larangan**: lihat **§13**. Ketidakjelasan di luar dokumen ini → **berhenti dan tanyakan**.
 
@@ -636,7 +677,7 @@ Pelanggaran dianggap **kesalahan**, walau fiturnya "terlihat lebih baik". Bila s
 - **Dilarang** menghitung `total_harga`, subtotal, `sisa`, `total_pengeluaran`, `selisih`, `jumlah_foto` turunan, status bayar, atau `no_nota` di luar `rules.ts`, dan **dilarang** mengisinya manual dari input pengguna (kolom `auto`).
 
 ### 13.3 Aturan bisnis
-- **Dilarang** mengubah `barang.stok` dari barang masuk atau opname.
+- **Dilarang** mengubah `barang.stok` dari barang masuk atau opname (`barang.stok` hanya berubah otomatis lewat `planStok` saat pesanan disimpan/diubah/dihapus, atau edit Barang manual oleh Owner).
 - **Dilarang** mengubah izin di luar matriks §4.13, menambah registrasi, reset password, atau JWT/cookie.
 - **Dilarang** menu, rute, atau CRUD terpisah untuk `detail_pesanan`; item hanya lewat form Pesanan.
 - **Dilarang** membuat pembayaran dari halaman Pembayaran, dan **dilarang** mengganti `no_nota` pada pesanan/pembayaran yang ada.
@@ -694,3 +735,4 @@ Pelanggaran dianggap **kesalahan**, walau fiturnya "terlihat lebih baik". Bila s
 | 15 | [Tahap 2] Jumlah copy pesanan | `jumlah_foto` = jumlah copy per foto (input ≥ 1), subtotal = `harga × max(1, foto) × copy` | §4.4–4.5, §7.4 |
 | 16 | [Tahap 2] Hak akses per role | `permissions.ts`, Sidebar, rute, `EntityPage`, `PesananForm`, Dashboard | §4.13, §7.8 |
 | 17 | [Tahap 2] Opsi role `Owner` | Opsi `Owner` ditambahkan di `karyawan.role` & `AGENTS.md` diperbarui | §6.1, §6.3 |
+| 18 | [Tahap 3] Stok otomatis saat pesanan | `detail_layanan_barang`, `barang_keluar`, `jumlahCetak`, `planStok` di `rules.ts` & `store.tsx` | §4.14, §6, §7.5 |

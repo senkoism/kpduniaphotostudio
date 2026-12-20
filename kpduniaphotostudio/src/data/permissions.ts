@@ -10,7 +10,14 @@ const KASIR_MANAGE = new Set<EntityKey>([
   'opname_barang',
 ]);
 
-const KASIR_VIEW = new Set<EntityKey>(['layanan', 'karyawan', 'supplier', 'barang']);
+const KASIR_VIEW = new Set<EntityKey>([
+  'layanan',
+  'detail_layanan_barang',
+  'karyawan',
+  'supplier',
+  'barang',
+  'barang_keluar',
+]);
 
 const FOTOGRAFER_VIEW = new Set<EntityKey>(['pesanan', 'detail_pesanan', 'layanan', 'barang']);
 
@@ -19,7 +26,7 @@ export function accessFor(role: string, key: EntityKey): Access {
   const effectiveKey: EntityKey = key === 'detail_pesanan' ? 'pesanan' : key;
 
   if (r === 'Owner' || r === 'Admin') {
-    return 'manage';
+    return effectiveKey === 'barang_keluar' ? 'view' : 'manage';
   }
   if (r === 'Kasir') {
     if (KASIR_MANAGE.has(effectiveKey)) return 'manage';
