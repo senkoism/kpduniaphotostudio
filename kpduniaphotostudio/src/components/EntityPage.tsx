@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useAuth } from '../data/auth';
+import { useAccess, useAuth } from '../data/auth';
 import { ENTITIES, type Entity, type Field, type Row } from '../data/entities';
 import { canDelete, formatDateTime, payRoom, payStatus, pkKey, refLabel, rp } from '../data/rules';
 import { useDB } from '../data/store';
 import { Badge } from './Badge';
+import { BarangMasukForm } from './BarangMasukForm';
 import { ConfirmDelete } from './ConfirmDelete';
 import { EntityForm } from './EntityForm';
 import { Icon } from './Icon';
@@ -20,7 +21,12 @@ interface EntityPageProps {
 export function EntityPage({ entity }: EntityPageProps) {
   const { db, removeRow, removePesanan, removePembayaran } = useDB();
   const { user } = useAuth();
+  const { canManage } = useAccess();
   const { showToast } = useToast();
+
+  const allowManage = canManage(entity.key);
+  const allowPay = entity.key === 'pesanan' && canManage('pembayaran');
+  const hasActions = entity.key === 'pesanan' || allowManage;
 
   const [query, setQuery] = useState('');
   const [formOpen, setFormOpen] = useState(false);
@@ -45,16 +51,19 @@ export function EntityPage({ entity }: EntityPageProps) {
   }, [rows, query, entity.fields]);
 
   const handleOpenAdd = () => {
+    if (!allowManage) return;
     setEditRow(null);
     setFormOpen(true);
   };
 
   const handleOpenEdit = (row: Row) => {
+    if (!allowManage) return;
     setEditRow(row);
     setFormOpen(true);
   };
 
   const handleOpenPay = (row: Row) => {
+    if (!allowPay) return;
     const noNota = String(row.no_nota ?? '');
     const { room } = payRoom(noNota, db);
     if (room <= 0) {
@@ -65,7 +74,7 @@ export function EntityPage({ entity }: EntityPageProps) {
   };
 
   const handleConfirmDelete = () => {
-    if (!deleteTarget) return;
+    if (!allowManage || !deleteTarget) return;
     const blocked = canDelete(entity.key, deleteTarget, db, user?.id_akun);
     if (blocked) {
       showToast(blocked, true);
@@ -163,7 +172,7 @@ export function EntityPage({ entity }: EntityPageProps) {
     return String(val);
   };
 
-  const colCount = entity.fields.length + (entity.key === 'pesanan' ? 2 : 1);
+  const colCount = entity.fields.length + (entity.key === 'pesanan' ? 1 : 0) + (hasActions ? 1 : 0);
 
   return (
     <>
@@ -186,12 +195,12 @@ export function EntityPage({ entity }: EntityPageProps) {
               <span className="text-muted fs-7">
                 Pembayaran dicatat dari menu Pesanan (ikon dompet).
               </span>
-            ) : (
+            ) : allowManage ? (
               <button type="button" className="btn btn-primary" onClick={handleOpenAdd}>
                 <Icon name="plus" />
                 <span>Tambah {entity.title}</span>
               </button>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -203,7 +212,7 @@ export function EntityPage({ entity }: EntityPageProps) {
                   <th key={f.name}>{f.label}</th>
                 ))}
                 {entity.key === 'pesanan' && <th>Status bayar</th>}
-                <th className="actions">Aksi</th>
+                {hasActions && <th className="actions">Aksi</th>}
               </tr>
             </thead>
             <tbody>
@@ -230,48 +239,56 @@ export function EntityPage({ entity }: EntityPageProps) {
                           <Badge variant={status.variant}>{status.label}</Badge>
                         </td>
                       )}
-                      <td className="actions">
-                        {entity.key === 'pesanan' && (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-icon btn-light-primary"
-                              title="Detail"
-                              aria-label="Detail"
-                              onClick={() => setDetailTarget(row)}
-                            >
-                              <Icon name="eye" />
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-icon btn-light-primary"
-                              title="Catat pembayaran"
-                              aria-label="Catat pembayaran"
-                              onClick={() => handleOpenPay(row)}
-                            >
-                              <Icon name="wallet" />
-                            </button>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-icon btn-light-primary"
-                          title="Ubah"
-                          aria-label="Ubah"
-                          onClick={() => handleOpenEdit(row)}
-                        >
-                          <Icon name="pencil" />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-icon btn-light-danger"
-                          title="Hapus"
-                          aria-label="Hapus"
-                          onClick={() => setDeleteTarget(row)}
-                        >
-                          <Icon name="trash-2" />
-                        </button>
-                      </td>
+                      {hasActions && (
+                        <td className="actions">
+                          {entity.key === 'pesanan' && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-icon btn-light-primary"
+                                title="Detail"
+                                aria-label="Detail"
+                                onClick={() => setDetailTarget(row)}
+                              >
+                                <Icon name="eye" />
+                              </button>
+                              {allowPay && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-icon btn-light-primary"
+                                  title="Catat pembayaran"
+                                  aria-label="Catat pembayaran"
+                                  onClick={() => handleOpenPay(row)}
+                                >
+                                  <Icon name="wallet" />
+                                </button>
+                              )}
+                            </>
+                          )}
+                          {allowManage && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-icon btn-light-primary"
+                                title="Ubah"
+                                aria-label="Ubah"
+                                onClick={() => handleOpenEdit(row)}
+                              >
+                                <Icon name="pencil" />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-icon btn-light-danger"
+                                title="Hapus"
+                                aria-label="Hapus"
+                                onClick={() => setDeleteTarget(row)}
+                              >
+                                <Icon name="trash-2" />
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })
@@ -295,6 +312,12 @@ export function EntityPage({ entity }: EntityPageProps) {
         <PembayaranForm
           open={formOpen}
           noNota={String(editRow?.no_nota ?? '')}
+          editRow={editRow}
+          onClose={() => setFormOpen(false)}
+        />
+      ) : entity.key === 'barang_masuk' ? (
+        <BarangMasukForm
+          open={formOpen}
           editRow={editRow}
           onClose={() => setFormOpen(false)}
         />

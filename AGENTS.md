@@ -58,11 +58,12 @@ src/
     rules.ts                        # nextId, nextNota, recalcBayar, payStatus, canDelete, rp(), validasi, tanggal-jam, foto
     store.tsx                       # DBContext + useReducer + persist localStorage
     auth.tsx                        # AuthContext: login/logout/sesi (dps_session)        [Revisi]
+    permissions.ts                  # matriks hak akses per role — §4.13                 [Tahap 2]
   components/
     Layout.tsx  Sidebar.tsx  Header.tsx  Toolbar.tsx  useTheme.ts
     Modal.tsx  Toast.tsx  Badge.tsx  Icon.tsx
     EntityPage.tsx  EntityForm.tsx  ConfirmDelete.tsx
-    PesananForm.tsx  PesananDetail.tsx  PembayaranForm.tsx  BuktiDropzone.tsx
+    PesananForm.tsx  PesananDetail.tsx  PembayaranForm.tsx  BuktiDropzone.tsx  BarangMasukForm.tsx
     SearchSelect.tsx  FotoUploader.tsx  imageUtils.ts                                     [Revisi]
   pages/
     Dashboard.tsx  EntityRoute.tsx  Login.tsx                                             [Revisi]
@@ -135,7 +136,6 @@ Sidebar (urutan dan ikon Lucide **persis**, tidak berubah):
 - **[Revisi] Validasi tambahan** setelah cek wajib/PK: panggil `validateEntity()` di `rules.ts` (aturan Layanan & Akun, §7.6–§7.7).
 - **[Revisi] `EntityForm` menerima prop opsional `onSaved?: (row: Row) => void`** (dipanggil setelah simpan *tambah* berhasil) — dipakai quick-add pelanggan (§4.4).
 - **[Revisi] Layanan**: tidak ada field Durasi; **Harga dasar wajib** dan dibatasi rentang (§7.7).
-- **[Revisi] Barang**: field `no_nota` dan `id_layanan` **diganti** satu field `id_detail_pesanan` ("Detail pesanan (opsional)", ref → `detail_pesanan`).
 
 ### 4.4 Form Pesanan (khusus) — modal lebar 1000px [Revisi besar]
 Urutan elemen:
@@ -150,19 +150,19 @@ Urutan elemen:
 6. **Item pesanan** — daftar **blok item** (bukan `<table>`, agar dropdown tidak terpotong `overflow`). Form baru dimulai dengan **satu blok kosong**; tombol **"Tambah layanan"** menambah blok. Isi tiap blok:
    - **Layanan** — `SearchSelect` (cari ID/nama; label `ID · nama`).
    - **Foto dipilih** — daftar thumbnail dari foto yang sudah diunggah, **bisa pilih satu atau lebih** (toggle; ada tanda terpilih). Foto harus diunggah dulu baru bisa dipilih.
-   - **Jumlah foto** — **otomatis = banyaknya foto terpilih**, readonly.
+   - **Jumlah copy** (`jumlah_foto`) — input angka integer (`min=1`, default `1`, bisa diedit). Teks bantu: `{n} foto × {copy} copy = {n×copy} cetak` (`n` = foto terpilih).
    - **Warna** (`–`/`Colour`/`B/W`), **Layar** (teks).
-   - **Subtotal** — readonly, = `harga_dasar layanan × jumlah_foto` (§7.4). **Tidak ada kolom Ukuran** (ukuran kini bagian dari layanan, mis. layanan "Cetak foto 3x4").
+   - **Subtotal** — readonly, = `harga_dasar layanan × max(1, foto terpilih) × jumlah_foto` (§7.4). **Tidak ada kolom Ukuran** (ukuran kini bagian dari layanan, mis. layanan "Cetak foto 3x4").
    - Tombol hapus blok (`trash-2`, `aria-label`).
    - **Layanan yang sama boleh muncul lebih dari sekali** (mis. layanan sama dengan set foto berbeda).
 7. Footer: **`Total: Rp …`** langsung (Σ subtotal), galat inline, Batal, Simpan.
 
-Simpan: validasi §8; `total_harga` = `orderTotal()`; baris item **mempertahankan `id_detail_pesanan` yang sudah ada** (saat *ubah*), baris baru diberi ID baru berurutan (`D01`, `D02`…); baris yang dihapus dari form dihapus dari `detail_pesanan` (diblokir bila dirujuk `barang`, §7.2); lalu `recalcBayar(no_nota)`.
+Simpan: validasi §8; `total_harga` = `orderTotal()`; baris item **mempertahankan `id_detail_pesanan` yang sudah ada** (saat *ubah*), baris baru diberi ID baru berurutan (`D01`, `D02`…); baris yang dihapus dari form dihapus dari `detail_pesanan`; lalu `recalcBayar(no_nota)`.
 
-*Baris lama (legacy, dari seed):* `foto_dipilih` bukan JSON (mis. `IMG_001-003`). Saat *ubah*, tampilkan teksnya sebagai catatan readonly "Foto lama: …" dan pertahankan `jumlah_foto` tersimpan; bila pengguna memilih foto baru di baris itu, `jumlah_foto` mengikuti jumlah foto terpilih.
+*Baris lama (legacy, dari seed):* `foto_dipilih` bukan JSON (mis. `IMG_001-003`). Saat *ubah*, tampilkan teksnya sebagai catatan readonly "Foto lama: …" dan pertahankan `jumlah_foto` tersimpan (kini bisa diedit).
 
 ### 4.5 Detail Pesanan — modal 900px (ikon mata)
-Info (Pelanggan, Karyawan pencatat, **Tanggal pesanan**, **Tanggal selesai**, Total harga; tanggal diformat dengan jam bila ada) + tabel baris `detail_pesanan` nota tsb: **Layanan, Foto dipilih, Jumlah foto, Warna, Layar, Subtotal**. Kolom Foto dipilih: thumbnail kecil + nama bila JSON; teks apa adanya bila legacy. Subtotal = turunan (§7.4). **Hanya-baca**, tombol **Tutup**.
+Info (Pelanggan, Karyawan pencatat, **Tanggal pesanan**, **Tanggal selesai**, Total harga; tanggal diformat dengan jam bila ada) + tabel baris `detail_pesanan` nota tsb: **Layanan, Foto dipilih, Jumlah copy, Warna, Layar, Subtotal**. Kolom Foto dipilih: thumbnail kecil + nama bila JSON; teks apa adanya bila legacy. Subtotal = turunan (§7.4). **Hanya-baca**, tombol **Tutup**.
 
 ### 4.6 Form Pembayaran (tidak berubah)
 - Judul: `Catat Pembayaran – Nota {no}` / `Ubah Pembayaran – Nota {no}`. Nota tidak bisa diganti.
@@ -187,8 +187,8 @@ Info (Pelanggan, Karyawan pencatat, **Tanggal pesanan**, **Tanggal selesai**, To
 - **Autentikasi**: cocokkan `username` + `password` dengan baris `akun` (perbandingan teks apa adanya — demo). Syarat: `akun.status_akun = Aktif` **dan** karyawan terkait `status_karyawan = Aktif`.
 - **Sesi**: simpan `id_akun` di `localStorage` kunci **`dps_session`**. Pengguna aktif diturunkan dari `db` setiap render; bila akun/karyawan hilang atau Nonaktif → dianggap logout dan sesi dibersihkan.
 - **Header** (setelah login): `{nama_karyawan} · {role}` dan tombol **Keluar** (ikon `log-out`, `title`+`aria-label` "Keluar") di sebelah tombol tema. Keluar = hapus `dps_session` → `/login` (tanpa `confirm()`).
-- **Peran**: Admin = owner. **Tidak ada pembatasan menu per role** (§11-K); semua akun aktif melihat semua menu. Peran dipakai untuk **identitas** (mis. karyawan pencatat otomatis, §4.4).
-- Akun uji dari seed (password semuanya `password123`): `ahmad.admin` (Admin), `putri.kasir` (Kasir), `dimas.foto` (Fotografer); `hendra.foto` Nonaktif (harus ditolak).
+- **Peran**: hak akses per role mengikuti **§4.13**. Peran juga dipakai untuk **identitas** (mis. karyawan pencatat otomatis, §4.4).
+- Akun uji dari seed (password semuanya `password123`): `meursault.owner` (Owner), `faust.kasir` (Kasir), `donqui.foto` (Fotografer); `sinclair.foto` Nonaktif (harus ditolak).
 - Dilarang `console.log` kredensial. Jangan mengklaim ini aman (§13.5).
 
 ### 4.10 `SearchSelect` (combobox pencarian) [Revisi — baru]
@@ -203,6 +203,21 @@ Info (Pelanggan, Karyawan pencatat, **Tanggal pesanan**, **Tanggal selesai**, To
 - Tiap foto diperkecil dengan `resizeImageToJpeg(file, 800, 0.7)` (sisi terpanjang ≤ 800px, JPEG 0,7).
 - Foto hanya hidup di state form Pesanan (kolam foto). Saat *ubah*, kolam dibangun dari gabungan foto semua baris item nota itu (unik per nama). Menghapus foto dari kolam mencabutnya dari semua pilihan item.
 - Tidak mengakses kamera, tidak mengirim ke jaringan.
+
+### 4.12 Form Barang Masuk (`BarangMasukForm`) [Tahap 2]
+- `EntityPage` untuk `barang_masuk` memakai `BarangMasukForm` (`Modal` + `<form id="form-barang_masuk">`).
+- Urutan field: **No. faktur supplier** (teks, wajib, PK manual, readonly saat *ubah*), **Barang** (ref, wajib), **Supplier** (ref, wajib), **Tanggal masuk** (`date`), **Jumlah masuk** (`number`), **Harga beli satuan** (teks readonly otomatis dari `barang.harga_satuan` via `hargaBeliBarang()`, tampil `Rp …` atau `–`, teks bantu *"Diambil otomatis dari harga satuan barang."*).
+- Saat *ubah*, bila `id_barang` tidak diganti, `harga_beli_satuan` tersimpan dipertahankan; bila diganti, tarik harga barang baru.
+- Footer (kiri → kanan): **`Total pengeluaran: Rp …`** (live = `jumlah_masuk × harga_beli_satuan` via `totalPengeluaran()`), galat inline (`.form-error`), Batal, Simpan.
+
+### 4.13 Hak akses per role (`permissions.ts`) [Tahap 2]
+- Matriks:
+  - **Owner & Admin**: `manage` semua entitas.
+  - **Kasir**: `manage` (`pesanan`, `pembayaran`, `pelanggan`, `barang_masuk`, `opname_barang`); `view` (`layanan`, `karyawan`, `supplier`, `barang`); `none` (`akun`).
+  - **Fotografer**: `view` (`pesanan`, `layanan`, `barang`); `none` (lainnya).
+  - **Editor / role lain**: `none` semua entitas (hanya Dashboard).
+- `detail_pesanan` mengikuti `pesanan`. Dashboard tampil untuk semua role.
+- Penerapan: Sidebar sembunyikan item tanpa `view` & judul grup kosong; rute tanpa `view` redirect diam-diam ke `/dashboard`; `EntityPage` sembunyikan tombol Tambah/Ubah/Hapus & kolom Aksi bila kosong (Pesanan tetap tampil ikon mata; ikon dompet hanya bila `canManage('pembayaran')`); `PesananForm` sembunyikan "Tambah pelanggan baru" bila tanpa `canManage('pelanggan')`; Dashboard tampilkan kartu/tabel hanya bila `canView` entitas sumbernya. (Kontrol tampilan demo, bukan keamanan.)
 
 ---
 
@@ -301,7 +316,7 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | no_nota | Char(5) | string | FK→pesanan, req |
 | id_layanan | Char(5) | string | FK→layanan, req |
 | foto_dipilih | blob ⚠ | **string JSON**: `[{"nama":"1.jpg","data":"data:image/jpeg;base64,…"}]` (§9.3) | |
-| jumlah_foto | Integer | number ≥ 1 | auto = banyak foto terpilih |
+| jumlah_foto | Integer | number ≥ 1 | **input** (jumlah copy per foto) |
 | warna | VarChar(255) | `Colour` \| `B/W` \| `` | |
 | layar | VarChar(255) | string | |
 
@@ -333,7 +348,7 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 |---|---|---|---|
 | id_karyawan | Char(5) | string | PK, ID |
 | nama_karyawan | Varchar(225) | string | req |
-| role | Varchar(225) | `Admin` \| `Kasir` \| `Fotografer` \| `Editor` | |
+| role | Varchar(225) | `Owner` \| `Admin` \| `Kasir` \| `Fotografer` \| `Editor` | |
 | jenis_kelamin | Varchar(225) | `Laki-laki` \| `Perempuan` | |
 | **nomor_telepon** | Varchar(225) | string | **[Revisi] sebelumnya `no_telepon`; ikuti ERD** (label UI tetap "No. telepon") |
 | status_karyawan | Varchar(225) | `Aktif` \| `Nonaktif` | |
@@ -360,7 +375,6 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | Kolom | Tipe ERD | Tipe app | Flag |
 |---|---|---|---|
 | id_barang | Char(5) | string | PK, ID |
-| **id_detail_pesanan** | Char(5) | string | **FK→detail_pesanan, opsional** [Revisi] (menggantikan `no_nota` + `id_layanan`) |
 | nama_barang | Varchar(225) | string | req |
 | kategori_barang | Varchar(225) | `Frame` \| `Kertas Foto` \| `Properti` \| `Aksesoris` | |
 | stok | Integer | number | |
@@ -368,7 +382,7 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | stok_minimum | Integer | number | |
 | harga_satuan | Integer | number (Rupiah) | |
 
-**barang_masuk** — `no_faktur_supplier` **manual** (tidak berubah)
+**barang_masuk** — `no_faktur_supplier` **manual**
 | Kolom | Tipe ERD | Tipe app | Flag |
 |---|---|---|---|
 | no_faktur_supplier | Char(5) | string | PK, req |
@@ -376,7 +390,7 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | id_supplier | Char(5) | string | FK→supplier, req |
 | tanggal_masuk | Date/Time | `YYYY-MM-DD` | |
 | jumlah_masuk | Integer | number | |
-| harga_beli_satuan | Float | number (Rupiah) | |
+| harga_beli_satuan | Float | number (Rupiah) | auto dari `barang.harga_satuan` |
 | total_pengeluaran | Float | number | auto = `jumlah_masuk × harga_beli_satuan` |
 
 **opname_barang** — prefix `O` (tidak berubah)
@@ -407,7 +421,6 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | barang → opname_barang | 1 : 0..N | mengkoreksi (ERD menulis "memasok": typo) |
 | supplier → barang_masuk | 1 : 0..N | mengirim |
 | barang → barang_masuk | 1 : 0..N | memasok |
-| detail_pesanan → barang | 0..1 : 0..N | mengurangi (`barang.id_detail_pesanan`, opsional) |
 
 ### 6.3 Konfigurasi entitas (`entities.ts`)
 Bentuk (tambahan **[Revisi]**: `FieldType` `'datetime'`; `Field.min`/`Field.max` opsional untuk angka):
@@ -428,7 +441,7 @@ interface Entity {
 ```
 
 Urutan `fields` = urutan kolom tabel & form. `labelField`: pelanggan→`nama_pelanggan`, layanan→`nama_layanan`, karyawan→`nama_karyawan`, akun→`username`, supplier→`nama_supplier`, barang→`nama_barang`; **pesanan** dan **detail_pesanan** tanpa `labelField` (label khusus lewat `refLabel`, §4.2).
-Field yang berubah: `pesanan.no_nota` (`auto: true`, bukan lagi `required` input), `pesanan.tanggal_pesanan`/`tanggal_selesai` (`datetime`, `required`), `pesanan.id_karyawan` (tetap ref), `detail_pesanan` (pk `['id_detail_pesanan']`, `idPrefix: 'D'`, tanpa `ukuran`/`subtotal`), `layanan` (tanpa `durasi_menit`; `harga_dasar` `required`, `min`/`max` §7.7), `karyawan.nomor_telepon`, `barang` (ganti `no_nota`+`id_layanan` → `id_detail_pesanan`).
+Field yang berubah: `pesanan.no_nota` (`auto: true`, bukan lagi `required` input), `pesanan.tanggal_pesanan`/`tanggal_selesai` (`datetime`, `required`), `pesanan.id_karyawan` (tetap ref), `detail_pesanan` (pk `['id_detail_pesanan']`, `idPrefix: 'D'`, `jumlah_foto` bukan `auto`, tanpa `ukuran`/`subtotal`), `layanan` (tanpa `durasi_menit`; `harga_dasar` `required`, `min`/`max` §7.7), `karyawan.nomor_telepon` (opsi `role` + `Owner`), `barang` (tanpa `id_detail_pesanan`), `barang_masuk.harga_beli_satuan` (`auto: true`).
 
 ---
 
@@ -441,8 +454,7 @@ Field yang berubah: `pesanan.no_nota` (`auto: true`, bukan lagi `required` input
 
 ### 7.2 Hapus data
 - Generik: bila nilai PK dipakai sebagai referensi di entitas mana pun → blokir toast **`Tidak bisa dihapus: masih dipakai di {Judul Entitas}.`**
-- **Pesanan**: hapus pesanan ikut menghapus semua `detail_pesanan`-nya. **Blokir** bila ada `pembayaran` yang merujuk nota itu, **atau** ada `barang.id_detail_pesanan` yang menunjuk salah satu detail nota itu (pesan sama, entitas penyebab: Pembayaran / Barang). [Revisi]
-- **Baris item** yang dihapus dari form Pesanan (*ubah*) diblokir bila `id_detail_pesanan`-nya dipakai `barang` (§8). [Revisi]
+- **Pesanan**: hapus pesanan ikut menghapus semua `detail_pesanan`-nya. **Blokir** bila ada `pembayaran` yang merujuk nota itu (pesan sama, entitas penyebab: Pembayaran).
 - **Akun yang sedang dipakai login tidak boleh dihapus** (§8). [Revisi]
 - Hapus pembayaran → boleh; lalu `recalcBayar(no_nota)`.
 
@@ -459,8 +471,8 @@ recalcBayar(nota): urutkan menurut tanggal_bayar lalu id_pembayaran;
 
 ### 7.4 Pesanan [Revisi]
 - `no_nota` otomatis (§7.1). Minimal satu item; `layanan` **boleh berulang** antar-item.
-- Tiap item: ≥ 1 foto terpilih (kecuali baris legacy yang tidak disentuh); `jumlah_foto` = banyak foto terpilih (≥ 1).
-- **Subtotal item = `layanan.harga_dasar × jumlah_foto`** (`itemSubtotal()` di `rules.ts`); **tidak disimpan** (tidak ada kolom). `total_harga` = `orderTotal()` = Σ subtotal, **disimpan** di baris pesanan saat simpan. Perubahan harga layanan kemudian **tidak** mengubah `total_harga` lama.
+- Tiap item: ≥ 1 foto terpilih (kecuali baris legacy yang tidak disentuh); `jumlah_foto` = jumlah copy (integer ≥ 1, input).
+- **Subtotal item = `layanan.harga_dasar × max(1, foto terpilih) × jumlah_foto`** (`itemSubtotal()` di `rules.ts`); **tidak disimpan** (tidak ada kolom). `total_harga` = `orderTotal()` = Σ subtotal, **disimpan** di baris pesanan saat simpan. Perubahan harga layanan kemudian **tidak** mengubah `total_harga` lama.
 - **Tanggal**: `tanggal_pesanan` dan `tanggal_selesai` **wajib** (tanggal); jam **opsional**. Penyimpanan: `YYYY-MM-DD` bila tanpa jam, `YYYY-MM-DDTHH:mm` bila ada (`splitDateTime` / `joinDateTime` / `formatDateTime` di `rules.ts`). Jam tanpa tanggal tidak mungkin (tanggal wajib).
 - **Tidak boleh tanggal yang sudah lewat** (`< todayIso()`) untuk **keduanya**; pada *ubah* hanya diperiksa bila nilai tanggalnya **berubah** dari yang tersimpan.
 - `tanggal_selesai` **tidak boleh sebelum** `tanggal_pesanan`; bila tanggal sama dan keduanya punya jam, jam selesai tidak boleh lebih awal.
@@ -476,6 +488,9 @@ recalcBayar(nota): urutkan menurut tanggal_bayar lalu id_pembayaran;
 
 ### 7.7 Layanan [Revisi]
 - `harga_dasar` wajib, bilangan **bulat**, rentang **`HARGA_LAYANAN_MIN = 1.500` s.d. `HARGA_LAYANAN_MAX = 10.000.000`** (konstanta di `rules.ts`; lihat §11-J). Input `type="number"` dengan `min`/`max` sama.
+
+### 7.8 Hak akses per role [Tahap 2]
+- Matriks hak akses (§4.13) membatasi menu Sidebar, akses rute, aksi Tambah/Ubah/Hapus pada `EntityPage`, aksi "Tambah pelanggan baru" di `PesananForm`, serta kartu/tabel di Dashboard sesuai `karyawan.role` akun yang login.
 
 ---
 
@@ -495,7 +510,7 @@ recalcBayar(nota): urutkan menurut tanggal_bayar lalu id_pembayaran;
 | Pesanan: tanpa item | `Tambahkan minimal satu layanan.` |
 | Pesanan: baris tanpa layanan | `Pilih layanan di setiap baris.` |
 | **Pesanan: baris tanpa foto** [Revisi] | `Pilih minimal satu foto di setiap baris.` |
-| **Pesanan: hapus item yang dipakai barang** [Revisi] | `Tidak bisa menghapus item: masih dipakai di Barang.` |
+| **Pesanan: jumlah copy < 1 / bukan bulat** [Tahap 2] | `Jumlah copy minimal 1 di setiap baris.` |
 | Pembayaran: tanggal | `Tanggal bayar wajib diisi.` |
 | Pembayaran: DP < 1 / bukan bulat | `Jumlah dibayar minimal Rp 1.` |
 | Pembayaran: DP > sisa | `Jumlah melebihi sisa tagihan ({Rp room}).` |
@@ -529,7 +544,7 @@ Seed lama disalin verbatim **kecuali** perubahan berikut (tidak ada perubahan la
 2. `layanan`: hapus kunci `durasi_menit`.
 3. `pesanan`: kunci `selesai` → `tanggal_selesai`; isi yang kosong: nota `389` → `2026-12-22`, `450` → `2026-12-22`, `472` → `2026-12-23`, `498` → `2026-12-24`. `total_harga` **tidak diubah**.
 4. `detail_pesanan`: tambah `id_detail_pesanan` berurutan **`D01`…`D19` mengikuti urutan baris seed saat ini**; hapus `ukuran` dan `subtotal`; `foto_dipilih` (teks legacy) dan `jumlah_foto` tetap.
-5. `barang`: hapus `no_nota` dan `id_layanan`; tambah `id_detail_pesanan`: `B02` → `D03` (dulu nota 421 + L02), `B10` → `D01` (dulu nota 174 + L01), **semua barang lain `''`**.
+5. `barang`: hapus `no_nota` dan `id_layanan`; **tidak** ada `id_detail_pesanan`.
 
 ### 9.3 Aturan simpan
 - Muat saat start; kosong/korup → seed. Setiap perubahan → simpan, dibungkus `try/catch`; gagal (kuota) → toast `Penyimpanan penuh; hapus foto atau bukti bayar yang tidak perlu.` dan jangan crash.
@@ -542,7 +557,7 @@ Seed lama disalin verbatim **kecuali** perubahan berikut (tidak ada perubahan la
 
 ## 10. Cakupan: yang TIDAK dikerjakan
 
-Backend / API / database · **peran/izin per role (menu dibatasi)** · registrasi / reset password / token · grafik · ekspor/cetak · pagination & sorting · menu Detail Pesanan · minimize sidebar · i18n · pengujian otomatis (kecuali diminta) · efek stok dari barang masuk/opname · perubahan skema ERD · migrasi data lama dari `dps_db`.
+Backend / API / database · registrasi / reset password / token · grafik · ekspor/cetak · pagination & sorting · menu Detail Pesanan · minimize sidebar · i18n · pengujian otomatis (kecuali diminta) · efek stok dari barang masuk/opname · perubahan skema ERD · migrasi data lama dari `dps_db`.
 
 ---
 
@@ -556,18 +571,19 @@ Tanda ⭐ = **keputusan baru dari revisi; user sebaiknya mengonfirmasi**.
 | B | Tipe ERD tak cocok dengan data: `foto_dipilih` = blob, `Date/Time` di banyak kolom, `no_nota`/ID `Char(5)` | `foto_dipilih` = JSON string (§9.3). Hanya **pesanan** yang punya jam; kolom Date/Time lain tetap tanggal saja. **Tidak** memvalidasi panjang 5 karakter |
 | C | Barang masuk / opname tidak mengubah `barang.stok` | Tidak mengubah |
 | D | Relasi `akun ↔ karyawan` 1:1 | ⭐ **Sekarang ditegakkan** (§7.6) karena akun dipakai login |
-| E | `barang` merujuk detail lewat `id_detail_pesanan` | ⭐ Satu FK opsional (ERD baru). Mapping seed §9.2 |
 | F | Seed `PA_03` (nota 421) `DP = 0` | Salin apa adanya |
 | G | **Typo ERD**: `pelanggan.id_akun` (seharusnya `id_pelanggan`), `pembayaran.tangal_bayar` (→ `tanggal_bayar`), verb barang–opname "memasok" (→ mengkoreksi) | Pakai §6; **laporkan ke user agar ERD diperbaiki** |
 | H | ⭐ Foto tidak muat di `localStorage` (±5 MB) bila banyak | Default: simpan terkompresi (800px / JPEG 0,7) di `dps_db_v2`; kuota penuh → toast. **Disarankan** user menyetujui IndexedDB khusus foto di tahap berikut — **jangan dipakai sebelum disetujui** |
 | I | ⭐ ERD baru **tanpa kolom `subtotal`** | Subtotal diturunkan dari harga layanan terkini (§7.4). Dua baris seed tidak konsisten dengan `total_harga` (nota 174/L03 dan 421/L02); `total_harga` seed **tidak diubah**. Disarankan menambah `subtotal`/`harga_satuan` ke ERD |
 | J | ⭐ "Harga dibatasi (Rp 1500)" | Min **Rp 1.500**, maks **Rp 10.000.000**, bulat |
-| K | ⭐ Login tanpa pembatasan menu per role | Semua akun aktif akses semua menu |
+| K | ⭐ Hak akses per role | Mengikuti matriks §4.13 (Admin akses penuh seperti Owner; Editor/role lain hanya Dashboard; Kasir mengelola pelanggan & barang masuk, hanya melihat layanan/karyawan/supplier/barang; Fotografer hanya melihat pesanan/layanan/barang) |
 | L | ⭐ `opname_barang.id_karyawan` | **Tetap dropdown** (revisi dosen hanya menyebut Pesanan) |
-| M | ⭐ Arti `jumlah_foto` | = banyak foto terpilih dalam satu baris; satu baris = satu layanan |
+| M | ⭐ Arti `jumlah_foto` | = jumlah copy per foto terpilih (`total cetak = foto terpilih × jumlah_foto`) |
 | N | Tanggal pesanan/selesai boleh di masa depan | Ya; hanya masa lalu yang ditolak |
 | O | ⭐ Data lama browser | Tidak dimigrasi (`dps_db_v2`) |
 | P | ⭐ Format `no_nota` otomatis | Angka maks + 1 tanpa pad |
+| Q | ⭐ `harga_beli_satuan` pada `barang_masuk` | Tetap kolom (ERD tidak berubah), terisi otomatis dari `barang.harga_satuan` (bukan input) |
+| R | ⭐ `barang.id_detail_pesanan` | Dihapus penuh dari aplikasi (ERD menyusul) |
 
 ---
 
@@ -581,17 +597,17 @@ Tanda ⭐ = **keputusan baru dari revisi; user sebaiknya mengonfirmasi**.
 6. Uji tema terang/gelap & < 992px, termasuk Login.
 
 **Skenario uji manual (harus lulus):**
-1. **Login**: `putri.kasir` / `password123` → header `Putri Amelia · Kasir`. Password salah → `Username atau password salah.` `hendra.foto` → `Akun atau karyawan tidak aktif.` Refresh → tetap login. Keluar → `/login`; membuka `/pesanan` tanpa login → redirect `/login`.
-2. **Tambah pesanan**: No. nota tampil `499` (readonly); karyawan pencatat = `K02 · Putri Amelia` tanpa input; cari "budi" di Pelanggan → `P01`; **Tambah pelanggan baru** → tersimpan dan langsung terpilih (Esc di modal pelanggan hanya menutup modal itu).
-3. Unggah `1.jpg`, `2.jpg`, `3.jpg`; PDF ditolak; nama dobel ditolak. Baris 1: layanan "Cetak foto" (L01) pilih `1.jpg` → jumlah 1, subtotal Rp 12.500. Baris 2: L08 pilih ketiganya → jumlah 3, Rp 15.000. Total **Rp 27.500**. Layanan sama di dua baris **diizinkan**. Tidak ada kolom Ukuran. Baris tanpa foto → galat.
+1. **Login**: `faust.kasir` / `password123` → header `Faust · Kasir`. Password salah → `Username atau password salah.` `sinclair.foto` → `Akun atau karyawan tidak aktif.` Refresh → tetap login. Keluar → `/login`; membuka `/pesanan` tanpa login → redirect `/login`.
+2. **Tambah pesanan**: No. nota tampil `499` (readonly); karyawan pencatat = `K02 · Faust` tanpa input; cari "budi" di Pelanggan → `P01`; **Tambah pelanggan baru** → tersimpan dan langsung terpilih (Esc di modal pelanggan hanya menutup modal itu).
+3. Unggah `1.jpg`, `2.jpg`, `3.jpg`; PDF ditolak; nama dobel ditolak. Baris 1: layanan "Cetak foto" (`L01`) pilih `1.jpg`, copy `1` → subtotal Rp 12.500. Baris 2: `L08` pilih ketiganya, copy `2` → teks bantu `3 foto × 2 copy = 6 cetak`, Rp 30.000. Total **Rp 42.500**. Layanan sama di dua baris **diizinkan**. Tidak ada kolom Ukuran. Baris tanpa foto → galat. Copy `0` → galat.
 4. **Tanggal**: kemarin ditolak (pesanan dan selesai); selesai < pesanan ditolak; kosongkan tanggal selesai → galat; jam dikosongkan → tersimpan `YYYY-MM-DD`; jam diisi → tampil `YYYY-MM-DD HH:mm` di tabel dan Detail.
-5. **Pembayaran**: catat `10.000` → **Sisa Rp 17.500**; `999.999` → galat melebihi sisa; `17.500` → **Lunas**; dompet lagi → `Pesanan 499 sudah lunas.`
+5. **Pembayaran**: catat `10.000` → **Sisa Rp 32.500**; `999.999` → galat melebihi sisa; `32.500` → **Lunas**; dompet lagi → `Pesanan 499 sudah lunas.`
 6. **Ubah pesanan** `499`: nota readonly, karyawan tetap; hapus satu baris → total & `sisa` terhitung ulang; ID baris lain tidak berubah.
-7. **Hapus**: layanan yang dipakai → diblokir. Pesanan `174` → diblokir (punya pembayaran dan `B10` merujuk `D01`). Pesanan `499`: hapus pembayarannya dulu → berhasil dan detailnya ikut terhapus.
-8. **Layanan**: harga `1000` → `Harga dasar harus antara Rp 1.500 dan Rp 10.000.000.`; `1500` → berhasil; form/tabel **tanpa Durasi**.
-9. **Akun**: username ganda ditolak; karyawan kedua akun ditolak; hapus akun yang sedang login → ditolak.
-10. **Barang**: form punya "Detail pesanan (opsional)" dengan label `D03 · Nota 421 · Foto studio`; tabel Barang tampil label yang sama.
-11. Barang masuk `20 × 38.000` → `760.000`; opname 10/8 → selisih `-2`; stok menipis tampil di Dashboard dan berbadge `(menipis)`.
+7. **Hapus**: layanan yang dipakai → diblokir. Pesanan `174` → diblokir (hanya karena punya pembayaran). Pesanan `499`: hapus pembayarannya dulu → berhasil dan detailnya ikut terhapus.
+8. **Layanan** (login `meursault.owner`): harga `1000` → `Harga dasar harus antara Rp 1.500 dan Rp 10.000.000.`; `1500` → berhasil; form/tabel **tanpa Durasi**.
+9. **Akun** (login `meursault.owner`): username ganda ditolak; karyawan kedua akun ditolak; hapus akun yang sedang login → ditolak.
+10. **Barang**: form & tabel **tanpa** "Detail pesanan".
+11. **Barang Masuk**: pilih `B01`, jumlah `3` → harga beli `Rp 38.000` (readonly), footer `Total pengeluaran: Rp 114.000`; opname 10/8 → selisih `-2`; stok menipis tampil di Dashboard dan berbadge `(menipis)`.
 12. **Bukti bayar**: seret, pilih berkas, kamera (+fallback); PDF ditolak; **Lihat** menampilkan gambar.
 13. Tema dan data bertahan setelah refresh; `npm run build` tanpa galat TypeScript; situs Vercel memuat tanpa konfigurasi tambahan.
 
@@ -621,12 +637,12 @@ Pelanggaran dianggap **kesalahan**, walau fiturnya "terlihat lebih baik". Bila s
 
 ### 13.3 Aturan bisnis
 - **Dilarang** mengubah `barang.stok` dari barang masuk atau opname.
-- **Dilarang** menambah peran/izin per menu, registrasi, reset password, JWT/cookie, atau pembatasan lain di luar §4.9/§7.6.
+- **Dilarang** mengubah izin di luar matriks §4.13, menambah registrasi, reset password, atau JWT/cookie.
 - **Dilarang** menu, rute, atau CRUD terpisah untuk `detail_pesanan`; item hanya lewat form Pesanan.
 - **Dilarang** membuat pembayaran dari halaman Pembayaran, dan **dilarang** mengganti `no_nota` pada pesanan/pembayaran yang ada.
 - **Dilarang** menerima `DP` < 1, bukan bulat, atau melebihi sisa; **dilarang** mengubah rumus status bayar.
 - **Dilarang** mengisi otomatis `no_faktur_supplier` (selalu manual) dan **dilarang** memvalidasi panjang ID 5 karakter. (`no_nota` pesanan **otomatis** sesuai §7.1.)
-- **Dilarang** menghapus pesanan yang masih punya pembayaran atau barang terkait, dan cascade-delete selain `detail_pesanan` milik pesanan itu.
+- **Dilarang** menghapus pesanan yang masih punya pembayaran terkait, dan cascade-delete selain `detail_pesanan` milik pesanan itu (§7.2).
 - **Dilarang** mengganti `id_detail_pesanan` baris yang sudah ada saat mengubah pesanan.
 - **Dilarang** menyalin bug HTML (blokir hapus pesanan karena detail; *hack* `nm !== 'tanggal_pesanan'`).
 
@@ -672,4 +688,9 @@ Pelanggaran dianggap **kesalahan**, walau fiturnya "terlihat lebih baik". Bila s
 | 9 | Foto dipilih banyak, harus diunggah dulu; jumlah foto dihitung | `FotoUploader`, pilih foto per item, `jumlah_foto` otomatis | §4.4, §4.11 |
 | 10 | Harga layanan dibatasi rentang (Rp 1.500) | `HARGA_LAYANAN_MIN/MAX` | §7.7 |
 | 11 | Durasi (menit) dihapus dari layanan | kolom dihapus | §4.3, §6, §9.2 |
-| 12 | ERD baru | `id_detail_pesanan`, `barang.id_detail_pesanan`, `nomor_telepon`, `tanggal_selesai`, tanpa `subtotal`/`ukuran`/`durasi_menit` | §6, §9.2 |
+| 12 | ERD baru | `id_detail_pesanan`, `nomor_telepon`, `tanggal_selesai`, tanpa `subtotal`/`ukuran`/`durasi_menit` | §6, §9.2 |
+| 13 | [Tahap 2] Barang Masuk | `BarangMasukForm`, `harga_beli_satuan` otomatis dari barang, total pengeluaran live di footer | §4.12, §6.1 |
+| 14 | [Tahap 2] Barang | `id_detail_pesanan` dihapus dari form, tabel, seed, dan `canDelete` | §4.3, §6.1, §7.2 |
+| 15 | [Tahap 2] Jumlah copy pesanan | `jumlah_foto` = jumlah copy per foto (input ≥ 1), subtotal = `harga × max(1, foto) × copy` | §4.4–4.5, §7.4 |
+| 16 | [Tahap 2] Hak akses per role | `permissions.ts`, Sidebar, rute, `EntityPage`, `PesananForm`, Dashboard | §4.13, §7.8 |
+| 17 | [Tahap 2] Opsi role `Owner` | Opsi `Owner` ditambahkan di `karyawan.role` & `AGENTS.md` diperbarui | §6.1, §6.3 |

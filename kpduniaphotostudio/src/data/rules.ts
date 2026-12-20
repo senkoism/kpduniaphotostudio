@@ -111,15 +111,6 @@ export function nextNota(rows: Row[]): string {
 export function refLabel(entityKey: EntityKey, id: string | number | undefined, db: DBState): string {
   if (id === undefined || id === null || id === '') return '';
   const idStr = String(id);
-  if (entityKey === 'detail_pesanan') {
-    const detail = db.detail_pesanan.find((d) => String(d.id_detail_pesanan ?? '') === idStr);
-    if (!detail) return idStr;
-    const noNota = String(detail.no_nota ?? '');
-    const idLayanan = String(detail.id_layanan ?? '');
-    const layanan = db.layanan.find((l) => String(l.id_layanan ?? '') === idLayanan);
-    const namaLayanan = layanan ? String(layanan.nama_layanan ?? idLayanan) : idLayanan;
-    return `${idStr} · Nota ${noNota} · ${namaLayanan}`;
-  }
   const target = ENTITIES[entityKey];
   if (!target.labelField) return idStr;
   const pkCol = target.pk[0];
@@ -129,18 +120,40 @@ export function refLabel(entityKey: EntityKey, id: string | number | undefined, 
   return name ? `${idStr} · ${String(name)}` : idStr;
 }
 
-export function itemSubtotal(idLayanan: string, jumlahFoto: number, layananRows: Row[]): number {
+export function itemSubtotal(
+  idLayanan: string,
+  copies: number,
+  fotoCount: number,
+  layananRows: Row[],
+): number {
   const found = layananRows.find((l) => String(l.id_layanan ?? '') === idLayanan);
   const harga = Number(found?.harga_dasar ?? 0);
-  return harga * Number(jumlahFoto || 0);
+  return harga * Math.max(1, fotoCount) * Number(copies || 0);
 }
 
 export function orderTotal(items: Row[], layananRows: Row[]): number {
   return items.reduce(
     (sum, item) =>
-      sum + itemSubtotal(String(item.id_layanan ?? ''), Number(item.jumlah_foto ?? 0), layananRows),
+      sum +
+      itemSubtotal(
+        String(item.id_layanan ?? ''),
+        Number(item.jumlah_foto ?? 0),
+        parseFoto(item.foto_dipilih).files.length,
+        layananRows,
+      ),
     0,
   );
+}
+
+export function hargaBeliBarang(idBarang: string, barangRows: Row[]): number | null {
+  if (!idBarang) return null;
+  const found = barangRows.find((b) => String(b.id_barang ?? '') === idBarang);
+  if (!found) return null;
+  return Number(found.harga_satuan ?? 0);
+}
+
+export function totalPengeluaran(jumlah: number, hargaSatuan: number): number {
+  return Number(jumlah || 0) * Number(hargaSatuan || 0);
 }
 
 export interface PayStatusResult {
@@ -230,15 +243,6 @@ export function canDelete(
     if (hasPembayaran) {
       return 'Tidak bisa dihapus: masih dipakai di Pembayaran.';
     }
-    const detailIds = new Set(
-      db.detail_pesanan
-        .filter((d) => String(d.no_nota ?? '') === pkVal)
-        .map((d) => String(d.id_detail_pesanan ?? '')),
-    );
-    const hasBarang = db.barang.some((b) => detailIds.has(String(b.id_detail_pesanan ?? '')));
-    if (hasBarang) {
-      return 'Tidak bisa dihapus: masih dipakai di Barang.';
-    }
     return null;
   }
 
@@ -264,7 +268,7 @@ export function computeAutoFields(entityKey: EntityKey, row: Row): Row {
   if (entityKey === 'barang_masuk') {
     const qty = Number(row.jumlah_masuk ?? 0);
     const price = Number(row.harga_beli_satuan ?? 0);
-    return { ...row, total_pengeluaran: qty * price };
+    return { ...row, total_pengeluaran: totalPengeluaran(qty, price) };
   }
   if (entityKey === 'opname_barang') {
     const sys = Number(row.stok_sistem ?? 0);
@@ -314,6 +318,7 @@ export function validateEntity(
 export interface PesananValidationItem {
   id_layanan: string;
   hasFoto: boolean;
+  copies: number;
 }
 
 export interface PesananValidationInput {
@@ -374,6 +379,9 @@ export function validatePesanan(input: PesananValidationInput): string | null {
     }
     if (!item.hasFoto) {
       return 'Pilih minimal satu foto di setiap baris.';
+    }
+    if (!Number.isInteger(item.copies) || item.copies < 1) {
+      return 'Jumlah copy minimal 1 di setiap baris.';
     }
   }
 
