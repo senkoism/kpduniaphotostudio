@@ -326,9 +326,9 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
               footerAction={
                 canManage('pelanggan')
                   ? {
-                      label: 'Tambah pelanggan baru',
-                      onClick: () => setQuickPelangganOpen(true),
-                    }
+                    label: 'Tambah pelanggan baru',
+                    onClick: () => setQuickPelangganOpen(true),
+                  }
                   : undefined
               }
             />
@@ -419,7 +419,7 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
                 onClick={() => setItems((prev) => [...prev, emptyItem()])}
               >
                 <Icon name="plus" />
-                <span>Tambah layanan</span>
+                <span>Tambah Detail Pesanan</span>
               </button>
             </div>
 
