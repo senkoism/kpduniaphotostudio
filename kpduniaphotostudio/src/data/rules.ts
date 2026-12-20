@@ -1,6 +1,14 @@
 import type { BadgeVariant } from '../components/Badge';
 import { ENTITIES, ENTITY_KEYS, type DBState, type Entity, type EntityKey, type Row } from './entities';
 
+export const HARGA_LAYANAN_MIN = 1500;
+export const HARGA_LAYANAN_MAX = 10000000;
+
+export interface FotoItem {
+  nama: string;
+  data: string;
+}
+
 export function rp(n: number | string | undefined): string {
   const num = Number(n ?? 0);
   return 'Rp ' + (Number.isFinite(num) ? num : 0).toLocaleString('id-ID');
@@ -12,6 +20,62 @@ export function todayIso(): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+export function splitDateTime(val: string | number | undefined): { date: string; time: string } {
+  const s = String(val ?? '').trim();
+  if (!s) return { date: '', time: '' };
+  const idx = s.indexOf('T');
+  if (idx === -1) return { date: s, time: '' };
+  return { date: s.slice(0, idx), time: s.slice(idx + 1, idx + 6) };
+}
+
+export function joinDateTime(date: string, time: string): string {
+  const d = date.trim();
+  if (!d) return '';
+  const t = time.trim();
+  return t ? `${d}T${t}` : d;
+}
+
+export function formatDateTime(val: string | number | undefined): string {
+  const s = String(val ?? '').trim();
+  if (!s) return '–';
+  const { date, time } = splitDateTime(s);
+  if (!date) return '–';
+  return time ? `${date} ${time}` : date;
+}
+
+export function parseFoto(val: string | number | undefined): { files: FotoItem[]; legacy: string } {
+  const s = String(val ?? '').trim();
+  if (!s) return { files: [], legacy: '' };
+  if (s.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(s) as unknown;
+      if (Array.isArray(parsed)) {
+        const files: FotoItem[] = [];
+        for (const item of parsed) {
+          if (
+            item &&
+            typeof item === 'object' &&
+            'nama' in item &&
+            'data' in item &&
+            typeof (item as FotoItem).nama === 'string' &&
+            typeof (item as FotoItem).data === 'string'
+          ) {
+            files.push({ nama: (item as FotoItem).nama, data: (item as FotoItem).data });
+          }
+        }
+        return { files, legacy: '' };
+      }
+    } catch {
+      // fall through to legacy
+    }
+  }
+  return { files: [], legacy: s };
+}
+
+export function serializeFoto(files: FotoItem[]): string {
+  return JSON.stringify(files);
 }
 
 export function pkKey(entity: Entity, row: Row): string {
@@ -33,9 +97,29 @@ export function nextId(entity: Entity, rows: Row[]): string {
   return `${entity.idPrefix}${String(max + 1).padStart(2, '0')}`;
 }
 
+export function nextNota(rows: Row[]): string {
+  let max = 0;
+  for (const row of rows) {
+    const n = parseInt(String(row.no_nota ?? ''), 10);
+    if (Number.isFinite(n) && n > max) {
+      max = n;
+    }
+  }
+  return String(max + 1);
+}
+
 export function refLabel(entityKey: EntityKey, id: string | number | undefined, db: DBState): string {
   if (id === undefined || id === null || id === '') return '';
   const idStr = String(id);
+  if (entityKey === 'detail_pesanan') {
+    const detail = db.detail_pesanan.find((d) => String(d.id_detail_pesanan ?? '') === idStr);
+    if (!detail) return idStr;
+    const noNota = String(detail.no_nota ?? '');
+    const idLayanan = String(detail.id_layanan ?? '');
+    const layanan = db.layanan.find((l) => String(l.id_layanan ?? '') === idLayanan);
+    const namaLayanan = layanan ? String(layanan.nama_layanan ?? idLayanan) : idLayanan;
+    return `${idStr} · Nota ${noNota} · ${namaLayanan}`;
+  }
   const target = ENTITIES[entityKey];
   if (!target.labelField) return idStr;
   const pkCol = target.pk[0];
@@ -43,6 +127,20 @@ export function refLabel(entityKey: EntityKey, id: string | number | undefined, 
   if (!found) return idStr;
   const name = found[target.labelField];
   return name ? `${idStr} · ${String(name)}` : idStr;
+}
+
+export function itemSubtotal(idLayanan: string, jumlahFoto: number, layananRows: Row[]): number {
+  const found = layananRows.find((l) => String(l.id_layanan ?? '') === idLayanan);
+  const harga = Number(found?.harga_dasar ?? 0);
+  return harga * Number(jumlahFoto || 0);
+}
+
+export function orderTotal(items: Row[], layananRows: Row[]): number {
+  return items.reduce(
+    (sum, item) =>
+      sum + itemSubtotal(String(item.id_layanan ?? ''), Number(item.jumlah_foto ?? 0), layananRows),
+    0,
+  );
 }
 
 export interface PayStatusResult {
@@ -114,13 +212,38 @@ export function recalcBayar(pembayaranRows: Row[], pesananRows: Row[], noNota: s
   });
 }
 
-export function canDelete(entityKey: EntityKey, row: Row, db: DBState): string | null {
+export function canDelete(
+  entityKey: EntityKey,
+  row: Row,
+  db: DBState,
+  currentAkunId?: string,
+): string | null {
   const entity = ENTITIES[entityKey];
   const pkVal = String(row[entity.pk[0]] ?? '');
 
+  if (entityKey === 'akun' && currentAkunId && pkVal === currentAkunId) {
+    return 'Tidak bisa menghapus akun yang sedang dipakai login.';
+  }
+
+  if (entityKey === 'pesanan') {
+    const hasPembayaran = db.pembayaran.some((b) => String(b.no_nota ?? '') === pkVal);
+    if (hasPembayaran) {
+      return 'Tidak bisa dihapus: masih dipakai di Pembayaran.';
+    }
+    const detailIds = new Set(
+      db.detail_pesanan
+        .filter((d) => String(d.no_nota ?? '') === pkVal)
+        .map((d) => String(d.id_detail_pesanan ?? '')),
+    );
+    const hasBarang = db.barang.some((b) => detailIds.has(String(b.id_detail_pesanan ?? '')));
+    if (hasBarang) {
+      return 'Tidak bisa dihapus: masih dipakai di Barang.';
+    }
+    return null;
+  }
+
   for (const otherKey of ENTITY_KEYS) {
     if (otherKey === entityKey) continue;
-    if (entityKey === 'pesanan' && otherKey === 'detail_pesanan') continue;
 
     const otherEntity = ENTITIES[otherKey];
     const refFields = otherEntity.fields.filter((f) => f.type === 'ref' && f.ref === entityKey);
@@ -151,3 +274,108 @@ export function computeAutoFields(entityKey: EntityKey, row: Row): Row {
   return row;
 }
 
+export function validateEntity(
+  entityKey: EntityKey,
+  row: Row,
+  db: DBState,
+  editPk?: string,
+): string | null {
+  if (entityKey === 'layanan') {
+    const harga = Number(row.harga_dasar);
+    if (!Number.isInteger(harga) || harga < HARGA_LAYANAN_MIN || harga > HARGA_LAYANAN_MAX) {
+      return 'Harga dasar harus antara Rp 1.500 dan Rp 10.000.000.';
+    }
+  }
+
+  if (entityKey === 'akun') {
+    const username = String(row.username ?? '').trim();
+    const idKaryawan = String(row.id_karyawan ?? '').trim();
+    const dupUser = db.akun.some(
+      (a) =>
+        String(a.id_akun ?? '') !== (editPk ?? '') &&
+        String(a.username ?? '').trim().toLowerCase() === username.toLowerCase(),
+    );
+    if (dupUser) {
+      return `Username ${username} sudah dipakai.`;
+    }
+    const dupKaryawan = db.akun.some(
+      (a) =>
+        String(a.id_akun ?? '') !== (editPk ?? '') &&
+        String(a.id_karyawan ?? '').trim() === idKaryawan,
+    );
+    if (dupKaryawan) {
+      return `Karyawan ${idKaryawan} sudah memiliki akun.`;
+    }
+  }
+
+  return null;
+}
+
+export interface PesananValidationItem {
+  id_layanan: string;
+  hasFoto: boolean;
+}
+
+export interface PesananValidationInput {
+  isEdit: boolean;
+  idPelanggan: string;
+  tanggalPesananDate: string;
+  tanggalPesananTime: string;
+  tanggalSelesaiDate: string;
+  tanggalSelesaiTime: string;
+  origPesananDate?: string;
+  origSelesaiDate?: string;
+  items: PesananValidationItem[];
+}
+
+export function validatePesanan(input: PesananValidationInput): string | null {
+  if (!input.idPelanggan) {
+    return 'Pelanggan wajib dipilih.';
+  }
+  if (!input.tanggalPesananDate) {
+    return 'Tanggal pesanan wajib diisi.';
+  }
+  if (!input.tanggalSelesaiDate) {
+    return 'Tanggal selesai wajib diisi.';
+  }
+
+  const today = todayIso();
+  if (
+    input.tanggalPesananDate < today &&
+    (!input.isEdit || input.tanggalPesananDate !== (input.origPesananDate ?? ''))
+  ) {
+    return 'Tanggal pesanan tidak boleh sebelum hari ini.';
+  }
+  if (
+    input.tanggalSelesaiDate < today &&
+    (!input.isEdit || input.tanggalSelesaiDate !== (input.origSelesaiDate ?? ''))
+  ) {
+    return 'Tanggal selesai tidak boleh sebelum hari ini.';
+  }
+
+  if (input.tanggalSelesaiDate < input.tanggalPesananDate) {
+    return 'Tanggal selesai tidak boleh sebelum tanggal pesanan.';
+  }
+  if (
+    input.tanggalSelesaiDate === input.tanggalPesananDate &&
+    input.tanggalPesananTime &&
+    input.tanggalSelesaiTime &&
+    input.tanggalSelesaiTime < input.tanggalPesananTime
+  ) {
+    return 'Tanggal selesai tidak boleh sebelum tanggal pesanan.';
+  }
+
+  if (input.items.length === 0) {
+    return 'Tambahkan minimal satu layanan.';
+  }
+  for (const item of input.items) {
+    if (!item.id_layanan) {
+      return 'Pilih layanan di setiap baris.';
+    }
+    if (!item.hasFoto) {
+      return 'Pilih minimal satu foto di setiap baris.';
+    }
+  }
+
+  return null;
+}

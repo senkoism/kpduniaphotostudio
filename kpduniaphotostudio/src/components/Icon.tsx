@@ -7,6 +7,7 @@ import {
   Image,
   KeyRound,
   LayoutDashboard,
+  LogOut,
   Menu,
   Moon,
   Package,
@@ -51,7 +52,8 @@ export type IconName =
   | 'save'
   | 'x'
   | 'image'
-  | 'upload';
+  | 'upload'
+  | 'log-out';
 
 const ICON_MAP = {
   'layout-dashboard': LayoutDashboard,
@@ -79,6 +81,7 @@ const ICON_MAP = {
   x: X,
   image: Image,
   upload: Upload,
+  'log-out': LogOut,
 } as const;
 
 interface IconProps {
@@ -90,4 +93,3 @@ export function Icon({ name, className }: IconProps) {
   const Component = ICON_MAP[name];
   return <Component className={className} strokeWidth={2} aria-hidden="true" />;
 }
-

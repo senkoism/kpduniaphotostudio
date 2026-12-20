@@ -1,5 +1,7 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
+
+const modalStack: symbol[] = [];
 
 interface ModalProps {
   open: boolean;
@@ -11,14 +13,27 @@ interface ModalProps {
 }
 
 export function Modal({ open, title, size = 'md', onClose, children, footer }: ModalProps) {
+  const tokenRef = useRef<symbol>(Symbol('modal'));
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
+    const token = tokenRef.current;
+    modalStack.push(token);
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && modalStack[modalStack.length - 1] === token) {
+        onCloseRef.current();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      const idx = modalStack.lastIndexOf(token);
+      if (idx !== -1) modalStack.splice(idx, 1);
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -31,7 +46,9 @@ export function Modal({ open, title, size = 'md', onClose, children, footer }: M
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && modalStack[modalStack.length - 1] === tokenRef.current) {
+          onClose();
+        }
       }}
     >
       <div className={`modal-content${sizeClass}`}>
@@ -53,4 +70,3 @@ export function Modal({ open, title, size = 'md', onClose, children, footer }: M
     </div>
   );
 }
-

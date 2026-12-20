@@ -1,5 +1,5 @@
 import type { Row } from '../data/entities';
-import { refLabel, rp } from '../data/rules';
+import { formatDateTime, itemSubtotal, parseFoto, refLabel, rp } from '../data/rules';
 import { useDB } from '../data/store';
 import { Modal } from './Modal';
 
@@ -39,7 +39,11 @@ export function PesananDetail({ open, pesanan, onClose }: PesananDetailProps) {
         </div>
         <div>
           <span className="k">Tanggal pesanan</span>
-          <span className="v">{String(pesanan.tanggal_pesanan ?? '–')}</span>
+          <span className="v">{formatDateTime(pesanan.tanggal_pesanan)}</span>
+        </div>
+        <div>
+          <span className="k">Tanggal selesai</span>
+          <span className="v">{formatDateTime(pesanan.tanggal_selesai)}</span>
         </div>
         <div>
           <span className="k">Total harga</span>
@@ -53,7 +57,6 @@ export function PesananDetail({ open, pesanan, onClose }: PesananDetailProps) {
             <tr>
               <th>Layanan</th>
               <th>Foto dipilih</th>
-              <th>Ukuran</th>
               <th>Jumlah foto</th>
               <th>Warna</th>
               <th>Layar</th>
@@ -63,22 +66,42 @@ export function PesananDetail({ open, pesanan, onClose }: PesananDetailProps) {
           <tbody>
             {details.length === 0 ? (
               <tr>
-                <td colSpan={7} className="table-empty">
+                <td colSpan={6} className="table-empty">
                   Belum ada item layanan.
                 </td>
               </tr>
             ) : (
-              details.map((d, idx) => (
-                <tr key={`${String(d.id_layanan ?? '')}-${idx}`}>
-                  <td>{refLabel('layanan', d.id_layanan, db) || '–'}</td>
-                  <td>{String(d.foto_dipilih || '–')}</td>
-                  <td>{String(d.ukuran || '–')}</td>
-                  <td>{String(d.jumlah_foto ?? 0)}</td>
-                  <td>{String(d.warna || '–')}</td>
-                  <td>{String(d.layar || '–')}</td>
-                  <td>{rp(d.subtotal)}</td>
-                </tr>
-              ))
+              details.map((d, idx) => {
+                const parsed = parseFoto(d.foto_dipilih);
+                const sub = itemSubtotal(
+                  String(d.id_layanan ?? ''),
+                  Number(d.jumlah_foto ?? 0),
+                  db.layanan,
+                );
+                return (
+                  <tr key={String(d.id_detail_pesanan ?? idx)}>
+                    <td>{refLabel('layanan', d.id_layanan, db) || '–'}</td>
+                    <td>
+                      {parsed.files.length > 0 ? (
+                        <div className="thumb-grid">
+                          {parsed.files.map((f) => (
+                            <div key={f.nama} className="thumb" style={{ cursor: 'default' }}>
+                              <img src={f.data} alt={f.nama} />
+                              <span title={f.nama}>{f.nama}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        parsed.legacy || '–'
+                      )}
+                    </td>
+                    <td>{String(d.jumlah_foto ?? 0)}</td>
+                    <td>{String(d.warna || '–')}</td>
+                    <td>{String(d.layar || '–')}</td>
+                    <td>{rp(sub)}</td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -86,4 +109,3 @@ export function PesananDetail({ open, pesanan, onClose }: PesananDetailProps) {
     </Modal>
   );
 }
-
