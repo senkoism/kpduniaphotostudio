@@ -1,3 +1,4 @@
+import { useAuth } from '../data/auth';
 import { Icon } from './Icon';
 
 interface HeaderProps {
@@ -8,6 +9,8 @@ interface HeaderProps {
 }
 
 export function Header({ scrolled, theme, onToggleSidebar, onToggleTheme }: HeaderProps) {
+  const { user, logout } = useAuth();
+
   return (
     <header className={`app-header${scrolled ? ' scrolled' : ''}`}>
       <button
@@ -20,6 +23,11 @@ export function Header({ scrolled, theme, onToggleSidebar, onToggleTheme }: Head
         <Icon name="menu" />
       </button>
       <span className="ms-auto" />
+      {user && (
+        <span className="fw-semibold text-gray-800 fs-6">
+          {user.nama_karyawan} · {user.role}
+        </span>
+      )}
       <button
         type="button"
         className="btn btn-icon btn-light"
@@ -29,7 +37,15 @@ export function Header({ scrolled, theme, onToggleSidebar, onToggleTheme }: Head
       >
         <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
       </button>
+      <button
+        type="button"
+        className="btn btn-icon btn-light"
+        onClick={logout}
+        aria-label="Keluar"
+        title="Keluar"
+      >
+        <Icon name="log-out" />
+      </button>
     </header>
   );
 }
-

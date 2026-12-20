@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useReducer, type ReactNode } from 'react';
 import { ENTITIES, ENTITY_KEYS, type DBState, type EntityKey, type Row } from './entities';
-import { computeAutoFields, pkKey, recalcBayar } from './rules';
+import { computeAutoFields, nextId, orderTotal, pkKey, recalcBayar } from './rules';
 import { createSeed } from './seed';
 import { useToast } from '../components/Toast';
 
-const DB_KEY = 'dps_db';
+const DB_KEY = 'dps_db_v2';
 
 function loadDB(): DBState {
   const seed = createSeed();
@@ -62,7 +62,21 @@ function dbReducer(state: DBState, action: Action): DBState {
     }
     case 'SAVE_PESANAN': {
       const noNota = String(action.pesanan.no_nota ?? '');
-      const totalHarga = action.items.reduce((sum, item) => sum + Number(item.subtotal ?? 0), 0);
+      const otherDetails = state.detail_pesanan.filter((d) => String(d.no_nota ?? '') !== noNota);
+      const accumulated: Row[] = [...otherDetails];
+      const finalItems: Row[] = action.items.map((item) => {
+        const existingId = String(item.id_detail_pesanan ?? '').trim();
+        const idDetail = existingId || nextId(ENTITIES.detail_pesanan, accumulated);
+        const fullItem: Row = {
+          ...item,
+          id_detail_pesanan: idDetail,
+          no_nota: noNota,
+        };
+        accumulated.push(fullItem);
+        return fullItem;
+      });
+
+      const totalHarga = orderTotal(finalItems, state.layanan);
       const pesananRow: Row = { ...action.pesanan, total_harga: totalHarga };
 
       const nextPesanan =
@@ -70,11 +84,7 @@ function dbReducer(state: DBState, action: Action): DBState {
           ? [...state.pesanan, pesananRow]
           : state.pesanan.map((p) => (String(p.no_nota ?? '') === noNota ? pesananRow : p));
 
-      const nextDetails = [
-        ...state.detail_pesanan.filter((d) => String(d.no_nota ?? '') !== noNota),
-        ...action.items.map((item) => ({ ...item, no_nota: noNota })),
-      ];
-
+      const nextDetails = [...otherDetails, ...finalItems];
       const nextPembayaran = recalcBayar(state.pembayaran, nextPesanan, noNota);
 
       return {
@@ -141,7 +151,7 @@ export function DBProvider({ children }: { children: ReactNode }) {
       try {
         localStorage.setItem(DB_KEY, JSON.stringify(nextState));
       } catch {
-        showToast('Penyimpanan penuh; hapus bukti bayar yang tidak perlu.', true);
+        showToast('Penyimpanan penuh; hapus foto atau bukti bayar yang tidak perlu.', true);
         return false;
       }
       dispatch(action);
@@ -210,4 +220,3 @@ export function useDB() {
   if (!ctx) throw new Error('useDB must be used within DBProvider');
   return ctx;
 }
-

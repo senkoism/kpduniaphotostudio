@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ENTITIES, type Entity, type Field, type Row } from '../data/entities';
-import { nextId, pkKey, refLabel } from '../data/rules';
+import { nextId, pkKey, refLabel, validateEntity } from '../data/rules';
 import { useDB } from '../data/store';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
@@ -11,6 +11,7 @@ interface EntityFormProps {
   entity: Entity;
   editRow: Row | null;
   onClose: () => void;
+  onSaved?: (row: Row) => void;
 }
 
 function buildInitialValues(entity: Entity, editRow: Row | null, rows: Row[]): Record<string, string> {
@@ -27,7 +28,7 @@ function buildInitialValues(entity: Entity, editRow: Row | null, rows: Row[]): R
   return vals;
 }
 
-export function EntityForm({ open, entity, editRow, onClose }: EntityFormProps) {
+export function EntityForm({ open, entity, editRow, onClose, onSaved }: EntityFormProps) {
   const { db, addRow, updateRow } = useDB();
   const { showToast } = useToast();
   const isEdit = editRow !== null;
@@ -75,19 +76,30 @@ export function EntityForm({ open, entity, editRow, onClose }: EntityFormProps) 
     }
 
     const newPk = pkKey(entity, row);
+    const oldPk = isEdit ? pkKey(entity, editRow) : undefined;
+
     if (!isEdit) {
       const exists = db[entity.key].some((r) => pkKey(entity, r) === newPk);
       if (exists) {
         setError(`Data dengan kunci ${newPk} sudah ada.`);
         return;
       }
+    }
+
+    const customErr = validateEntity(entity.key, row, db, oldPk);
+    if (customErr) {
+      setError(customErr);
+      return;
+    }
+
+    if (!isEdit) {
       if (addRow(entity.key, row)) {
         showToast(`${entity.title} ditambahkan`);
+        onSaved?.(row);
         onClose();
       }
     } else {
-      const oldPk = pkKey(entity, editRow);
-      if (updateRow(entity.key, oldPk, row)) {
+      if (updateRow(entity.key, oldPk!, row)) {
         showToast('Perubahan disimpan');
         onClose();
       }
@@ -164,6 +176,8 @@ export function EntityForm({ open, entity, editRow, onClose }: EntityFormProps) 
         className="form-control"
         value={f.auto && !isEdit ? '' : val}
         placeholder={f.auto ? 'Dihitung otomatis' : undefined}
+        min={f.type === 'number' ? f.min : undefined}
+        max={f.type === 'number' ? f.max : undefined}
         readOnly={readOnly}
         onChange={(e) => setVal(f.name, e.target.value)}
       />
@@ -201,4 +215,3 @@ export function EntityForm({ open, entity, editRow, onClose }: EntityFormProps) 
     </Modal>
   );
 }
-

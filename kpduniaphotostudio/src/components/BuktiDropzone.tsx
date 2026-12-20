@@ -1,47 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
+import { resizeImageToJpeg } from './imageUtils';
 import { useToast } from './Toast';
 
 interface BuktiDropzoneProps {
   fileName: string;
   dataUrl: string;
   onChange: (fileName: string, dataUrl: string) => void;
-}
-
-function resizeImageToJpeg(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Gagal membaca berkas'));
-    reader.onload = () => {
-      const img = new window.Image();
-      img.onerror = () => reject(new Error('Berkas gambar tidak valid'));
-      img.onload = () => {
-        const maxSide = 1000;
-        let { width, height } = img;
-        if (width > maxSide || height > maxSide) {
-          if (width >= height) {
-            height = Math.round((height * maxSide) / width);
-            width = maxSide;
-          } else {
-            width = Math.round((width * maxSide) / height);
-            height = maxSide;
-          }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas tidak tersedia'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.75));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
 }
 
 export function BuktiDropzone({ fileName, dataUrl, onChange }: BuktiDropzoneProps) {
@@ -88,7 +53,7 @@ export function BuktiDropzone({ fileName, dataUrl, onChange }: BuktiDropzoneProp
       return;
     }
     try {
-      const resized = await resizeImageToJpeg(file);
+      const resized = await resizeImageToJpeg(file, 1000, 0.75);
       onChange(file.name, resized);
     } catch {
       showToast('Berkas harus berupa gambar.', true);
@@ -248,4 +213,3 @@ export function BuktiDropzone({ fileName, dataUrl, onChange }: BuktiDropzoneProp
     </div>
   );
 }
-

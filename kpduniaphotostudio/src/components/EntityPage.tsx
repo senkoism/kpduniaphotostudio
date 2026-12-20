@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useAuth } from '../data/auth';
 import { ENTITIES, type Entity, type Field, type Row } from '../data/entities';
-import { canDelete, payRoom, payStatus, pkKey, refLabel, rp } from '../data/rules';
+import { canDelete, formatDateTime, payRoom, payStatus, pkKey, refLabel, rp } from '../data/rules';
 import { useDB } from '../data/store';
 import { Badge } from './Badge';
 import { ConfirmDelete } from './ConfirmDelete';
@@ -18,6 +19,7 @@ interface EntityPageProps {
 
 export function EntityPage({ entity }: EntityPageProps) {
   const { db, removeRow, removePesanan, removePembayaran } = useDB();
+  const { user } = useAuth();
   const { showToast } = useToast();
 
   const [query, setQuery] = useState('');
@@ -64,7 +66,7 @@ export function EntityPage({ entity }: EntityPageProps) {
 
   const handleConfirmDelete = () => {
     if (!deleteTarget) return;
-    const blocked = canDelete(entity.key, deleteTarget, db);
+    const blocked = canDelete(entity.key, deleteTarget, db, user?.id_akun);
     if (blocked) {
       showToast(blocked, true);
       setDeleteTarget(null);
@@ -94,6 +96,10 @@ export function EntityPage({ entity }: EntityPageProps) {
 
     if (f.type === 'password') {
       return '••••••••';
+    }
+
+    if (f.type === 'datetime') {
+      return formatDateTime(val);
     }
 
     if (f.name === 'bukti_bayar') {
@@ -348,4 +354,3 @@ export function EntityPage({ entity }: EntityPageProps) {
     </>
   );
 }
-
