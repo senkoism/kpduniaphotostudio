@@ -57,7 +57,7 @@ export function PesananDetail({ open, pesanan, onClose }: PesananDetailProps) {
             <tr>
               <th>Layanan</th>
               <th>Foto dipilih</th>
-              <th>Jumlah foto</th>
+              <th>Jumlah copy</th>
               <th>Warna</th>
               <th>Layar</th>
               <th>Subtotal</th>
@@ -76,6 +76,7 @@ export function PesananDetail({ open, pesanan, onClose }: PesananDetailProps) {
                 const sub = itemSubtotal(
                   String(d.id_layanan ?? ''),
                   Number(d.jumlah_foto ?? 0),
+                  parsed.files.length,
                   db.layanan,
                 );
                 return (

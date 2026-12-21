@@ -6,11 +6,13 @@ export type EntityKey =
   | 'detail_pesanan'
   | 'pembayaran'
   | 'layanan'
+  | 'detail_layanan_barang'
   | 'karyawan'
   | 'akun'
   | 'supplier'
   | 'barang'
   | 'barang_masuk'
+  | 'barang_keluar'
   | 'opname_barang';
 
 export type FieldType =
@@ -88,7 +90,7 @@ export const ENTITIES: Record<EntityKey, Entity> = {
       { name: 'no_nota', label: 'No. nota', type: 'ref', ref: 'pesanan', required: true },
       { name: 'id_layanan', label: 'Layanan', type: 'ref', ref: 'layanan', required: true },
       { name: 'foto_dipilih', label: 'Foto dipilih', type: 'text' },
-      { name: 'jumlah_foto', label: 'Jumlah foto', type: 'number', auto: true },
+      { name: 'jumlah_foto', label: 'Jumlah copy', type: 'number' },
       { name: 'warna', label: 'Warna', type: 'select', options: ['Colour', 'B/W'] },
       { name: 'layar', label: 'Layar', type: 'text' },
     ],
@@ -137,6 +139,19 @@ export const ENTITIES: Record<EntityKey, Entity> = {
       { name: 'deskripsi_fasilitas', label: 'Deskripsi fasilitas', type: 'textarea' },
     ],
   },
+  detail_layanan_barang: {
+    key: 'detail_layanan_barang',
+    title: 'Detail Layanan Barang',
+    icon: 'boxes',
+    pk: ['id_detail_layanan_barang'],
+    idPrefix: 'DLB',
+    fields: [
+      { name: 'id_detail_layanan_barang', label: 'ID Detail Layanan Barang', type: 'text', required: true },
+      { name: 'id_layanan', label: 'Layanan', type: 'ref', ref: 'layanan', required: true },
+      { name: 'id_barang', label: 'Barang', type: 'ref', ref: 'barang', required: true },
+      { name: 'jumlah_pakai', label: 'Jumlah pakai', type: 'number', required: true, min: 1 },
+    ],
+  },
   karyawan: {
     key: 'karyawan',
     title: 'Karyawan',
@@ -147,7 +162,7 @@ export const ENTITIES: Record<EntityKey, Entity> = {
     fields: [
       { name: 'id_karyawan', label: 'ID Karyawan', type: 'text', required: true },
       { name: 'nama_karyawan', label: 'Nama karyawan', type: 'text', required: true },
-      { name: 'role', label: 'Role', type: 'select', options: ['Admin', 'Kasir', 'Fotografer', 'Editor'] },
+      { name: 'role', label: 'Role', type: 'select', options: ['Owner', 'Admin', 'Kasir', 'Fotografer', 'Editor'] },
       { name: 'jenis_kelamin', label: 'Jenis kelamin', type: 'select', options: ['Laki-laki', 'Perempuan'] },
       { name: 'nomor_telepon', label: 'No. telepon', type: 'text' },
       { name: 'status_karyawan', label: 'Status', type: 'select', options: ['Aktif', 'Nonaktif'] },
@@ -203,7 +218,6 @@ export const ENTITIES: Record<EntityKey, Entity> = {
       { name: 'satuan', label: 'Satuan', type: 'select', options: ['Pcs', 'Lembar', 'Pack'] },
       { name: 'stok_minimum', label: 'Stok minimum', type: 'number' },
       { name: 'harga_satuan', label: 'Harga satuan', type: 'number', money: true },
-      { name: 'id_detail_pesanan', label: 'Detail pesanan (opsional)', type: 'ref', ref: 'detail_pesanan' },
     ],
   },
   barang_masuk: {
@@ -217,8 +231,22 @@ export const ENTITIES: Record<EntityKey, Entity> = {
       { name: 'id_supplier', label: 'Supplier', type: 'ref', ref: 'supplier', required: true },
       { name: 'tanggal_masuk', label: 'Tanggal masuk', type: 'date' },
       { name: 'jumlah_masuk', label: 'Jumlah masuk', type: 'number' },
-      { name: 'harga_beli_satuan', label: 'Harga beli satuan', type: 'number', money: true },
+      { name: 'harga_beli_satuan', label: 'Harga beli satuan', type: 'number', money: true, auto: true },
       { name: 'total_pengeluaran', label: 'Total pengeluaran', type: 'number', money: true, auto: true },
+    ],
+  },
+  barang_keluar: {
+    key: 'barang_keluar',
+    title: 'Barang Keluar',
+    icon: 'package-minus',
+    pk: ['id_barang_keluar'],
+    idPrefix: 'BK',
+    fields: [
+      { name: 'id_barang_keluar', label: 'ID Barang Keluar', type: 'text' },
+      { name: 'id_detail_pesanan', label: 'Detail pesanan', type: 'ref', ref: 'detail_pesanan' },
+      { name: 'id_barang', label: 'Barang', type: 'ref', ref: 'barang' },
+      { name: 'nama_barang', label: 'Nama barang', type: 'text' },
+      { name: 'jumlah_digunakan', label: 'Jumlah digunakan', type: 'number' },
     ],
   },
   opname_barang: {
@@ -247,10 +275,12 @@ export const DASHBOARD_ENTITY_KEYS: EntityKey[] = [
   'pembayaran',
   'pelanggan',
   'layanan',
+  'detail_layanan_barang',
   'karyawan',
   'akun',
   'barang',
   'barang_masuk',
+  'barang_keluar',
   'supplier',
   'opname_barang',
 ];
