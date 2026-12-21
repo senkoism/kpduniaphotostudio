@@ -215,8 +215,8 @@ export function EntityPage({ entity }: EntityPageProps) {
                 {entity.fields.map((f) => (
                   <th key={f.name}>{f.label}</th>
                 ))}
-                {entity.key === 'pesanan' && <th>Status </th>}
-                <th className="actions">Aksi</th>
+                {entity.key === 'pesanan' && <th>Status bayar</th>}
+                {hasActions && <th className="actions">Aksi</th>}
               </tr>
             </thead>
             <tbody>
@@ -224,7 +224,11 @@ export function EntityPage({ entity }: EntityPageProps) {
                 <tr>
                   <td colSpan={colCount} className="table-empty">
                     {rows.length === 0
-                      ? `Belum ada data. Klik “Tambah ${entity.title}” untuk memulai.`
+                      ? entity.key === 'barang_keluar'
+                        ? 'Belum ada data. Barang keluar dicatat otomatis saat pesanan disimpan.'
+                        : entity.key === 'pembayaran'
+                          ? 'Belum ada data. Pembayaran dicatat dari menu Pesanan (ikon dompet).'
+                          : `Belum ada data. Klik “Tambah ${entity.title}” untuk memulai.`
                       : 'Tidak ada hasil untuk pencarian ini.'}
                   </td>
                 </tr>
