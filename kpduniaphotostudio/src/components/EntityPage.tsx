@@ -202,7 +202,7 @@ export function EntityPage({ entity }: EntityPageProps) {
                 {entity.fields.map((f) => (
                   <th key={f.name}>{f.label}</th>
                 ))}
-                {entity.key === 'pesanan' && <th>Status bayar</th>}
+                {entity.key === 'pesanan' && <th>Status </th>}
                 <th className="actions">Aksi</th>
               </tr>
             </thead>

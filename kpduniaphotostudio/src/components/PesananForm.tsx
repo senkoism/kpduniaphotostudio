@@ -412,7 +412,7 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
                 onClick={() => setItems((prev) => [...prev, emptyItem()])}
               >
                 <Icon name="plus" />
-                <span>Tambah layanan</span>
+                <span>Tambah Detail Pesanan</span>
               </button>
             </div>
 
