@@ -1,6 +1,7 @@
 import type { Row } from '../data/entities';
 import { formatDateTime, itemSubtotal, parseFoto, refLabel, rp } from '../data/rules';
 import { useDB } from '../data/store';
+import { Badge } from './Badge';
 import { Modal } from './Modal';
 
 interface PesananDetailProps {
@@ -48,6 +49,18 @@ export function PesananDetail({ open, pesanan, onClose }: PesananDetailProps) {
         <div>
           <span className="k">Total harga</span>
           <span className="v">{rp(pesanan.total_harga)}</span>
+        </div>
+        <div>
+          <span className="k">Status pesanan</span>
+          <span className="v">
+            <Badge
+              variant={
+                String(pesanan.status_pesanan ?? 'Aktif') === 'Aktif' ? 'success' : 'danger'
+              }
+            >
+              {String(pesanan.status_pesanan ?? 'Aktif')}
+            </Badge>
+          </span>
         </div>
       </div>
 

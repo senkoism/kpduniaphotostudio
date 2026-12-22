@@ -169,6 +169,17 @@ export function totalPengeluaran(jumlah: number, hargaSatuan: number): number {
   return Number(jumlah || 0) * Number(hargaSatuan || 0);
 }
 
+export function barangMasukTotal(details: Row[]): number {
+  return details.reduce(
+    (sum, d) => sum + totalPengeluaran(Number(d.jumlah_masuk ?? 0), Number(d.harga_beli_satuan ?? 0)),
+    0,
+  );
+}
+
+export function isPesananDibatalkan(row: Row | null | undefined): boolean {
+  return String(row?.status_pesanan ?? 'Aktif') === 'Dibatalkan';
+}
+
 export interface PayStatusResult {
   label: string;
   variant: BadgeVariant;
@@ -259,6 +270,10 @@ export function canDelete(
     return null;
   }
 
+  if (entityKey === 'barang_masuk') {
+    return null;
+  }
+
   for (const otherKey of ENTITY_KEYS) {
     if (otherKey === entityKey) continue;
 
@@ -278,11 +293,6 @@ export function canDelete(
 }
 
 export function computeAutoFields(entityKey: EntityKey, row: Row): Row {
-  if (entityKey === 'barang_masuk') {
-    const qty = Number(row.jumlah_masuk ?? 0);
-    const price = Number(row.harga_beli_satuan ?? 0);
-    return { ...row, total_pengeluaran: totalPengeluaran(qty, price) };
-  }
   if (entityKey === 'opname_barang') {
     const sys = Number(row.stok_sistem ?? 0);
     const phys = Number(row.stok_fisik ?? 0);
@@ -423,53 +433,205 @@ export interface StokPlan {
   error: string | null;
   barang: Row[];
   barang_keluar: Row[];
+  detail_barang_keluar: Row[];
 }
 
-export function planStok(state: DBState, noNota: string, finalItems: Row[]): StokPlan {
-  const oldIds = new Set(
-    state.detail_pesanan
-      .filter((d) => String(d.no_nota ?? '') === noNota)
-      .map((d) => String(d.id_detail_pesanan ?? '')),
+export interface BarangMasukStokPlan {
+  error: string | null;
+  barang: Row[];
+}
+
+export function planBarangMasukStok(
+  state: DBState,
+  noFaktur: string,
+  finalDetails: Row[],
+): BarangMasukStokPlan {
+  const existing = state.detail_barang_masuk.filter(
+    (d) => String(d.no_faktur_supplier ?? '') === noFaktur,
   );
 
-  const existing = state.barang_keluar.filter((bk) =>
-    oldIds.has(String(bk.id_detail_pesanan ?? '')),
-  );
-  const trackedIds = new Set(existing.map((bk) => String(bk.id_detail_pesanan ?? '')));
+  const existingByBarang = new Map<string, number>();
+  for (const e of existing) {
+    const idBarang = String(e.id_barang ?? '');
+    existingByBarang.set(
+      idBarang,
+      (existingByBarang.get(idBarang) ?? 0) + Number(e.jumlah_masuk ?? 0),
+    );
+  }
 
-  const processedItems = finalItems.filter((item) => {
-    const idDetail = String(item.id_detail_pesanan ?? '');
-    return !oldIds.has(idDetail) || trackedIds.has(idDetail);
+  const desiredByBarang = new Map<string, number>();
+  for (const d of finalDetails) {
+    const idBarang = String(d.id_barang ?? '');
+    desiredByBarang.set(
+      idBarang,
+      (desiredByBarang.get(idBarang) ?? 0) + Number(d.jumlah_masuk ?? 0),
+    );
+  }
+
+  const deltaByBarang = new Map<string, number>();
+  const conflicts: string[] = [];
+  for (const b of state.barang) {
+    const idBarang = String(b.id_barang ?? '');
+    const delta = (desiredByBarang.get(idBarang) ?? 0) - (existingByBarang.get(idBarang) ?? 0);
+    deltaByBarang.set(idBarang, delta);
+
+    const stok = Number(b.stok ?? 0);
+    if (stok + delta < 0) {
+      const nama = String(b.nama_barang ?? idBarang);
+      const satuan = String(b.satuan ?? '').trim();
+      const suffix = satuan ? ` ${satuan}` : '';
+      conflicts.push(`${nama} (stok saat ini ${stok}${suffix}, pengurangan ${-delta}${suffix})`);
+    }
+  }
+
+  if (conflicts.length > 0) {
+    return {
+      error: `Tidak dapat mengubah/menghapus faktur karena stok tidak mencukupi: ${conflicts.join('; ')}.`,
+      barang: state.barang,
+    };
+  }
+
+  const nextBarang = state.barang.map((b) => {
+    const idBarang = String(b.id_barang ?? '');
+    const delta = deltaByBarang.get(idBarang) ?? 0;
+    if (delta === 0) return b;
+    return { ...b, stok: Number(b.stok ?? 0) + delta };
   });
 
-  const desired: Array<{ id_detail_pesanan: string; id_barang: string; jumlah: number }> = [];
-  for (const item of processedItems) {
+  return { error: null, barang: nextBarang };
+}
+
+export function planStok(
+  state: DBState,
+  noNota: string,
+  finalItems: Row[],
+  tanggalKeluar?: string,
+): StokPlan {
+  const oldDetails = state.detail_pesanan.filter((d) => String(d.no_nota ?? '') === noNota);
+  const oldById = new Map(oldDetails.map((d) => [String(d.id_detail_pesanan ?? ''), d]));
+  const oldIds = new Set(oldById.keys());
+
+  const existingHeaders = state.barang_keluar.filter((bk) =>
+    oldIds.has(String(bk.id_detail_pesanan ?? '')),
+  );
+  const existingHeaderByDetail = new Map(
+    existingHeaders.map((bk) => [String(bk.id_detail_pesanan ?? ''), bk]),
+  );
+
+  const existingDetails = state.detail_barang_keluar.filter((dbk) =>
+    oldIds.has(String(dbk.id_detail_pesanan ?? '')),
+  );
+  const existingDetailsByPesananDetail = new Map<string, Row[]>();
+  for (const row of existingDetails) {
+    const key = String(row.id_detail_pesanan ?? '');
+    const list = existingDetailsByPesananDetail.get(key) ?? [];
+    list.push(row);
+    existingDetailsByPesananDetail.set(key, list);
+  }
+
+  const trackedIds = new Set<string>([
+    ...existingHeaders.map((h) => String(h.id_detail_pesanan ?? '')),
+    ...existingDetails.map((d) => String(d.id_detail_pesanan ?? '')),
+  ]);
+
+  const headerDate =
+    splitDateTime(tanggalKeluar).date ||
+    splitDateTime(state.pesanan.find((p) => String(p.no_nota ?? '') === noNota)?.tanggal_pesanan)
+      .date ||
+    todayIso();
+
+  interface PlannedLine {
+    id_detail_pesanan: string;
+    id_barang: string;
+    nama_barang: string;
+    jumlah: number;
+    existing_detail_id?: string;
+    preserve: boolean;
+  }
+
+  const desiredLines: PlannedLine[] = [];
+  const desiredHeaderDate = new Map<string, string>();
+  const barangNameMap = new Map(
+    state.barang.map((b) => [String(b.id_barang ?? ''), String(b.nama_barang ?? '')]),
+  );
+
+  for (const item of finalItems) {
     const idDetail = String(item.id_detail_pesanan ?? '');
-    const idLayanan = String(item.id_layanan ?? '');
+    const isOld = oldIds.has(idDetail);
+    const isTracked = trackedIds.has(idDetail);
+
+    // Pesanan lama tanpa barang_keluar dilewati agar tidak dikurangkan mundur
+    if (isOld && !isTracked) continue;
+
+    const oldRow = oldById.get(idDetail);
     const fotoCount = parseFoto(item.foto_dipilih).files.length;
     const copies = Number(item.jumlah_foto ?? 0);
     const cetak = jumlahCetak(fotoCount, copies);
+    const idLayanan = String(item.id_layanan ?? '');
+
+    if (isOld && isTracked && oldRow) {
+      const oldFotoCount = parseFoto(oldRow.foto_dipilih).files.length;
+      const oldCetak = jumlahCetak(oldFotoCount, Number(oldRow.jumlah_foto ?? 0));
+      const oldLayanan = String(oldRow.id_layanan ?? '');
+      // Jika layanan & jumlah cetak tidak berubah, pertahankan snapshot barang_keluar lama
+      if (oldLayanan === idLayanan && oldCetak === cetak) {
+        const oldLines = existingDetailsByPesananDetail.get(idDetail) ?? [];
+        const oldHeader = existingHeaderByDetail.get(idDetail);
+        if (oldHeader) {
+          desiredHeaderDate.set(
+            idDetail,
+            String(oldHeader.tanggal_keluar ?? headerDate),
+          );
+        }
+        for (const ol of oldLines) {
+          desiredLines.push({
+            id_detail_pesanan: idDetail,
+            id_barang: String(ol.id_barang ?? ''),
+            nama_barang: String(ol.nama_barang ?? barangNameMap.get(String(ol.id_barang ?? '')) ?? ''),
+            jumlah: Number(ol.jumlah_digunakan ?? 0),
+            existing_detail_id: String(ol.id_detail_barang_keluar ?? ''),
+            preserve: true,
+          });
+        }
+        continue;
+      }
+    }
+
+    const existingHeader = existingHeaderByDetail.get(idDetail);
+    desiredHeaderDate.set(
+      idDetail,
+      existingHeader ? String(existingHeader.tanggal_keluar ?? headerDate) : headerDate,
+    );
+
+    const existingPairId = new Map<string, string>();
+    for (const ol of existingDetailsByPesananDetail.get(idDetail) ?? []) {
+      existingPairId.set(String(ol.id_barang ?? ''), String(ol.id_detail_barang_keluar ?? ''));
+    }
 
     for (const resep of state.detail_layanan_barang) {
       if (String(resep.id_layanan ?? '') !== idLayanan) continue;
+      const idBarang = String(resep.id_barang ?? '');
       const jumlah = Number(resep.jumlah_pakai ?? 0) * cetak;
       if (jumlah > 0) {
-        desired.push({
+        desiredLines.push({
           id_detail_pesanan: idDetail,
-          id_barang: String(resep.id_barang ?? ''),
+          id_barang: idBarang,
+          nama_barang: barangNameMap.get(idBarang) ?? idBarang,
           jumlah,
+          existing_detail_id: existingPairId.get(idBarang),
+          preserve: false,
         });
       }
     }
   }
 
   const desiredByBarang = new Map<string, number>();
-  for (const d of desired) {
+  for (const d of desiredLines) {
     desiredByBarang.set(d.id_barang, (desiredByBarang.get(d.id_barang) ?? 0) + d.jumlah);
   }
 
   const existingByBarang = new Map<string, number>();
-  for (const e of existing) {
+  for (const e of existingDetails) {
     const idBarang = String(e.id_barang ?? '');
     existingByBarang.set(
       idBarang,
@@ -478,6 +640,7 @@ export function planStok(state: DBState, noNota: string, finalItems: Row[]): Sto
   }
 
   const deltaByBarang = new Map<string, number>();
+  const missingItems: string[] = [];
   for (const b of state.barang) {
     const idBarang = String(b.id_barang ?? '');
     const delta = (desiredByBarang.get(idBarang) ?? 0) - (existingByBarang.get(idBarang) ?? 0);
@@ -486,46 +649,65 @@ export function planStok(state: DBState, noNota: string, finalItems: Row[]): Sto
     const stok = Number(b.stok ?? 0);
     if (delta > 0 && stok - delta < 0) {
       const nama = String(b.nama_barang ?? idBarang);
-      const satuan = String(b.satuan ?? '');
-      return {
-        error: `Stok ${nama} tidak cukup: tersisa ${stok} ${satuan}, dibutuhkan ${delta} ${satuan}.`,
-        barang: state.barang,
-        barang_keluar: state.barang_keluar,
-      };
+      const satuan = String(b.satuan ?? '').trim();
+      const suffix = satuan ? ` ${satuan}` : '';
+      missingItems.push(`${nama} (tersisa ${stok}${suffix}, dibutuhkan ${delta}${suffix})`);
     }
   }
 
-  const existingPairId = new Map<string, string>();
-  for (const e of existing) {
-    const key = `${String(e.id_detail_pesanan ?? '')}\0${String(e.id_barang ?? '')}`;
-    existingPairId.set(key, String(e.id_barang_keluar ?? ''));
+  if (missingItems.length > 0) {
+    return {
+      error: `Stok tidak cukup: ${missingItems.join('; ')}.`,
+      barang: state.barang,
+      barang_keluar: state.barang_keluar,
+      detail_barang_keluar: state.detail_barang_keluar,
+    };
   }
 
-  const barangNameMap = new Map(
-    state.barang.map((b) => [String(b.id_barang ?? ''), String(b.nama_barang ?? '')]),
-  );
-
-  const keptBarangKeluar = state.barang_keluar.filter(
+  const keptHeaders = state.barang_keluar.filter(
     (bk) => !oldIds.has(String(bk.id_detail_pesanan ?? '')),
   );
-  const accumulated: Row[] = [...keptBarangKeluar, ...existing];
-  const newEntries: Row[] = [];
+  const keptDetails = state.detail_barang_keluar.filter(
+    (dbk) => !oldIds.has(String(dbk.id_detail_pesanan ?? '')),
+  );
 
-  for (const d of desired) {
-    const key = `${d.id_detail_pesanan}\0${d.id_barang}`;
-    const existingId = existingPairId.get(key);
-    const idBk = existingId || nextId(ENTITIES.barang_keluar, accumulated);
-    const row: Row = {
+  const accHeaders: Row[] = [...keptHeaders, ...existingHeaders];
+  const accDetails: Row[] = [...keptDetails, ...existingDetails];
+
+  const newHeaders: Row[] = [];
+  const headerIdByDetail = new Map<string, string>();
+  const detailIdsWithLines = Array.from(new Set(desiredLines.map((d) => d.id_detail_pesanan)));
+
+  for (const idDetail of detailIdsWithLines) {
+    const prevHeader = existingHeaderByDetail.get(idDetail);
+    const idBk = prevHeader
+      ? String(prevHeader.id_barang_keluar ?? '')
+      : nextId(ENTITIES.barang_keluar, accHeaders);
+    headerIdByDetail.set(idDetail, idBk);
+
+    const headerRow: Row = {
+      id_barang_keluar: idBk,
+      tanggal_keluar: desiredHeaderDate.get(idDetail) ?? headerDate,
+      id_detail_pesanan: idDetail,
+    };
+    if (!prevHeader) accHeaders.push(headerRow);
+    newHeaders.push(headerRow);
+  }
+
+  const newDetails: Row[] = [];
+  for (const d of desiredLines) {
+    const idBk = headerIdByDetail.get(d.id_detail_pesanan) ?? '';
+    const idDbk = d.existing_detail_id || nextId(ENTITIES.detail_barang_keluar, accDetails);
+    const detailRow: Row = {
+      id_detail_barang_keluar: idDbk,
       id_barang_keluar: idBk,
       id_detail_pesanan: d.id_detail_pesanan,
       id_barang: d.id_barang,
-      nama_barang: barangNameMap.get(d.id_barang) ?? d.id_barang,
+      nama_barang: d.nama_barang,
       jumlah_digunakan: d.jumlah,
     };
-    if (!existingId) {
-      accumulated.push(row);
-    }
-    newEntries.push(row);
+    if (!d.existing_detail_id) accDetails.push(detailRow);
+    newDetails.push(detailRow);
   }
 
   const nextBarang = state.barang.map((b) => {
@@ -538,6 +720,7 @@ export function planStok(state: DBState, noNota: string, finalItems: Row[]): Sto
   return {
     error: null,
     barang: nextBarang,
-    barang_keluar: [...keptBarangKeluar, ...newEntries],
+    barang_keluar: [...keptHeaders, ...newHeaders],
+    detail_barang_keluar: [...keptDetails, ...newDetails],
   };
 }

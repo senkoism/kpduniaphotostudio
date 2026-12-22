@@ -6,6 +6,7 @@ import { DASHBOARD_ENTITY_KEYS, ENTITIES, type EntityKey } from './data/entities
 import { DBProvider } from './data/store';
 import { Dashboard } from './pages/Dashboard';
 import { EntityRoute } from './pages/EntityRoute';
+import { LayananDetail } from './pages/LayananDetail';
 import { Login } from './pages/Login';
 
 function AppShell() {
@@ -21,14 +22,26 @@ function AppShell() {
     return <Navigate to="/login" replace />;
   }
 
+  const isLayananDetail = location.pathname.startsWith('/layanan/');
   const segment = location.pathname.replace(/^\//, '');
   const matchedKey = DASHBOARD_ENTITY_KEYS.find((k) => k === segment) as EntityKey | undefined;
-  const pageTitle = matchedKey ? ENTITIES[matchedKey].title : 'Dashboard';
+  const pageTitle = isLayananDetail
+    ? 'Detail Layanan'
+    : matchedKey
+      ? ENTITIES[matchedKey].title
+      : 'Dashboard';
 
   return (
     <Layout title={pageTitle}>
       <Routes>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route
+          path="/layanan/:id"
+          element={
+            canView('layanan') ? <LayananDetail /> : <Navigate to="/dashboard" replace />
+          }
+        />
+        <Route path="/detail_layanan_barang" element={<Navigate to="/layanan" replace />} />
         {DASHBOARD_ENTITY_KEYS.map((key) => (
           <Route
             key={key}

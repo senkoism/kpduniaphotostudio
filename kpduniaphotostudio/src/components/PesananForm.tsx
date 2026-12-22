@@ -235,6 +235,7 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
       tanggal_pesanan: joinDateTime(tglPesananDate, tglPesananTime),
       tanggal_selesai: joinDateTime(tglSelesaiDate, tglSelesaiTime),
       total_harga: total,
+      status_pesanan: 'Aktif',
     };
 
     const poolByName = new Map(fotoPool.map((f) => [f.nama, f]));
@@ -260,7 +261,12 @@ export function PesananForm({ open, editRow, onClose }: PesananFormProps) {
       ...row,
       id_detail_pesanan: String(row.id_detail_pesanan ?? '').trim() || `__new_${idx}`,
     }));
-    const stokCheck = planStok(db, noNota, checkItems);
+    const stokCheck = planStok(
+      db,
+      noNota,
+      checkItems,
+      joinDateTime(tglPesananDate, tglPesananTime),
+    );
     if (stokCheck.error) {
       setError(stokCheck.error);
       return;

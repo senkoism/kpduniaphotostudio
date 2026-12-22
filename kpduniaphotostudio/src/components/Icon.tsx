@@ -1,4 +1,6 @@
 import {
+  ArrowLeft,
+  Ban,
   Banknote,
   Boxes,
   Camera,
@@ -57,7 +59,9 @@ export type IconName =
   | 'x'
   | 'image'
   | 'upload'
-  | 'log-out';
+  | 'log-out'
+  | 'arrow-left'
+  | 'ban';
 
 const ICON_MAP = {
   'layout-dashboard': LayoutDashboard,
@@ -88,6 +92,8 @@ const ICON_MAP = {
   image: Image,
   upload: Upload,
   'log-out': LogOut,
+  'arrow-left': ArrowLeft,
+  ban: Ban,
 } as const;
 
 interface IconProps {

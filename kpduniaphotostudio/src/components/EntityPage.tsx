@@ -1,9 +1,21 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAccess, useAuth } from '../data/auth';
 import { ENTITIES, type Entity, type Field, type Row } from '../data/entities';
-import { canDelete, formatDateTime, payRoom, payStatus, pkKey, refLabel, rp } from '../data/rules';
+import {
+  canDelete,
+  formatDateTime,
+  isPesananDibatalkan,
+  payRoom,
+  payStatus,
+  pkKey,
+  refLabel,
+  rp,
+} from '../data/rules';
 import { useDB } from '../data/store';
 import { Badge } from './Badge';
+import { BarangKeluarDetail } from './BarangKeluarDetail';
+import { BarangMasukDetail } from './BarangMasukDetail';
 import { BarangMasukForm } from './BarangMasukForm';
 import { ConfirmDelete } from './ConfirmDelete';
 import { EntityForm } from './EntityForm';
@@ -19,19 +31,33 @@ interface EntityPageProps {
 }
 
 export function EntityPage({ entity }: EntityPageProps) {
-  const { db, removeRow, removePesanan, removePembayaran } = useDB();
+  const {
+    db,
+    removeRow,
+    removePesanan,
+    cancelPesanan,
+    removeBarangMasuk,
+    removePembayaran,
+  } = useDB();
   const { user } = useAuth();
   const { canManage } = useAccess();
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const allowManage = canManage(entity.key);
   const allowPay = entity.key === 'pesanan' && canManage('pembayaran');
-  const hasActions = entity.key === 'pesanan' || allowManage;
+  const hasDetailAction =
+    entity.key === 'pesanan' ||
+    entity.key === 'layanan' ||
+    entity.key === 'barang_masuk' ||
+    entity.key === 'barang_keluar';
+  const hasActions = hasDetailAction || allowManage;
 
   const [query, setQuery] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editRow, setEditRow] = useState<Row | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Row | null>(null);
   const [detailTarget, setDetailTarget] = useState<Row | null>(null);
   const [payNota, setPayNota] = useState<string | null>(null);
   const [previewImg, setPreviewImg] = useState<{ title: string; src: string } | null>(null);
@@ -73,6 +99,14 @@ export function EntityPage({ entity }: EntityPageProps) {
     setPayNota(noNota);
   };
 
+  const handleOpenDetail = (row: Row) => {
+    if (entity.key === 'layanan') {
+      navigate(`/layanan/${encodeURIComponent(String(row.id_layanan ?? ''))}`);
+      return;
+    }
+    setDetailTarget(row);
+  };
+
   const handleConfirmDelete = () => {
     if (!allowManage || !deleteTarget) return;
     const blocked = canDelete(entity.key, deleteTarget, db, user?.id_akun);
@@ -85,6 +119,8 @@ export function EntityPage({ entity }: EntityPageProps) {
     let ok = false;
     if (entity.key === 'pesanan') {
       ok = removePesanan(String(deleteTarget.no_nota ?? ''));
+    } else if (entity.key === 'barang_masuk') {
+      ok = removeBarangMasuk(String(deleteTarget.no_faktur_supplier ?? ''));
     } else if (entity.key === 'pembayaran') {
       ok = removePembayaran(
         String(deleteTarget.id_pembayaran ?? ''),
@@ -98,6 +134,15 @@ export function EntityPage({ entity }: EntityPageProps) {
       showToast('Data dihapus');
     }
     setDeleteTarget(null);
+  };
+
+  const handleConfirmCancel = () => {
+    if (!allowManage || !cancelTarget) return;
+    const noNota = String(cancelTarget.no_nota ?? '');
+    if (cancelPesanan(noNota)) {
+      showToast(`Pesanan ${noNota} dibatalkan`);
+    }
+    setCancelTarget(null);
   };
 
   const renderCell = (row: Row, f: Field) => {
@@ -141,7 +186,7 @@ export function EntityPage({ entity }: EntityPageProps) {
     }
 
     if (f.name.startsWith('status')) {
-      const str = String(val ?? '');
+      const str = String(val ?? (f.name === 'status_pesanan' ? 'Aktif' : ''));
       return <Badge variant={str === 'Aktif' ? 'success' : 'danger'}>{str || '–'}</Badge>;
     }
 
@@ -237,8 +282,26 @@ export function EntityPage({ entity }: EntityPageProps) {
                   const key = pkKey(entity, row);
                   const status =
                     entity.key === 'pesanan' ? payStatus(String(row.no_nota ?? ''), db) : null;
+                  const cancelled = entity.key === 'pesanan' && isPesananDibatalkan(row);
+                  const rowClickable = entity.key === 'layanan';
+
                   return (
-                    <tr key={key}>
+                    <tr
+                      key={key}
+                      style={rowClickable ? { cursor: 'pointer' } : undefined}
+                      tabIndex={rowClickable ? 0 : undefined}
+                      onClick={rowClickable ? () => handleOpenDetail(row) : undefined}
+                      onKeyDown={
+                        rowClickable
+                          ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleOpenDetail(row);
+                              }
+                            }
+                          : undefined
+                      }
+                    >
                       {entity.fields.map((f) => (
                         <td key={f.name}>{renderCell(row, f)}</td>
                       ))}
@@ -248,52 +311,64 @@ export function EntityPage({ entity }: EntityPageProps) {
                         </td>
                       )}
                       {hasActions && (
-                        <td className="actions">
-                          {entity.key === 'pesanan' && (
-                            <>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-icon btn-light-primary"
-                                title="Detail"
-                                aria-label="Detail"
-                                onClick={() => setDetailTarget(row)}
-                              >
-                                <Icon name="eye" />
-                              </button>
-                              {allowPay && (
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-icon btn-light-primary"
-                                  title="Catat pembayaran"
-                                  aria-label="Catat pembayaran"
-                                  onClick={() => handleOpenPay(row)}
-                                >
-                                  <Icon name="wallet" />
-                                </button>
-                              )}
-                            </>
+                        <td
+                          className="actions"
+                          onClick={rowClickable ? (e) => e.stopPropagation() : undefined}
+                        >
+                          {hasDetailAction && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-icon btn-light-primary"
+                              title="Detail"
+                              aria-label="Detail"
+                              onClick={() => handleOpenDetail(row)}
+                            >
+                              <Icon name="eye" />
+                            </button>
+                          )}
+                          {entity.key === 'pesanan' && allowPay && !cancelled && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-icon btn-light-primary"
+                              title="Catat pembayaran"
+                              aria-label="Catat pembayaran"
+                              onClick={() => handleOpenPay(row)}
+                            >
+                              <Icon name="wallet" />
+                            </button>
+                          )}
+                          {allowManage && !cancelled && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-icon btn-light-primary"
+                              title="Ubah"
+                              aria-label="Ubah"
+                              onClick={() => handleOpenEdit(row)}
+                            >
+                              <Icon name="pencil" />
+                            </button>
+                          )}
+                          {entity.key === 'pesanan' && allowManage && !cancelled && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-icon btn-light-danger"
+                              title="Batalkan pesanan"
+                              aria-label="Batalkan pesanan"
+                              onClick={() => setCancelTarget(row)}
+                            >
+                              <Icon name="ban" />
+                            </button>
                           )}
                           {allowManage && (
-                            <>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-icon btn-light-primary"
-                                title="Ubah"
-                                aria-label="Ubah"
-                                onClick={() => handleOpenEdit(row)}
-                              >
-                                <Icon name="pencil" />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-icon btn-light-danger"
-                                title="Hapus"
-                                aria-label="Hapus"
-                                onClick={() => setDeleteTarget(row)}
-                              >
-                                <Icon name="trash-2" />
-                              </button>
-                            </>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-icon btn-light-danger"
+                              title="Hapus"
+                              aria-label="Hapus"
+                              onClick={() => setDeleteTarget(row)}
+                            >
+                              <Icon name="trash-2" />
+                            </button>
                           )}
                         </td>
                       )}
@@ -354,6 +429,22 @@ export function EntityPage({ entity }: EntityPageProps) {
         </>
       )}
 
+      {entity.key === 'barang_masuk' && (
+        <BarangMasukDetail
+          open={detailTarget !== null}
+          header={detailTarget}
+          onClose={() => setDetailTarget(null)}
+        />
+      )}
+
+      {entity.key === 'barang_keluar' && (
+        <BarangKeluarDetail
+          open={detailTarget !== null}
+          header={detailTarget}
+          onClose={() => setDetailTarget(null)}
+        />
+      )}
+
       <ConfirmDelete
         open={deleteTarget !== null}
         entityTitle={entity.title}
@@ -361,6 +452,27 @@ export function EntityPage({ entity }: EntityPageProps) {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
       />
+
+      <Modal
+        open={cancelTarget !== null}
+        title="Batalkan Pesanan?"
+        onClose={() => setCancelTarget(null)}
+        footer={
+          <>
+            <button type="button" className="btn btn-light" onClick={() => setCancelTarget(null)}>
+              Tutup
+            </button>
+            <button type="button" className="btn btn-danger" onClick={handleConfirmCancel}>
+              Batalkan Pesanan
+            </button>
+          </>
+        }
+      >
+        <p className="full" style={{ margin: 0 }}>
+          Pesanan <strong>{cancelTarget ? String(cancelTarget.no_nota ?? '') : ''}</strong> akan
+          ditandai <strong>Dibatalkan</strong> dan stok barang terkait akan dikembalikan.
+        </p>
+      </Modal>
 
       <Modal
         open={previewImg !== null}

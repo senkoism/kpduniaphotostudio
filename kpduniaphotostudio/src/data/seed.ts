@@ -185,7 +185,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K01",
         "tanggal_pesanan": "2026-10-11",
         "total_harga": 100000,
-        "tanggal_selesai": "2026-10-12"
+        "tanggal_selesai": "2026-10-12",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "180",
@@ -193,7 +194,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K02",
         "tanggal_pesanan": "2026-10-18",
         "total_harga": 175000,
-        "tanggal_selesai": "2026-10-20"
+        "tanggal_selesai": "2026-10-20",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "205",
@@ -201,7 +203,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K01",
         "tanggal_pesanan": "2026-10-28",
         "total_harga": 250000,
-        "tanggal_selesai": "2026-10-30"
+        "tanggal_selesai": "2026-10-30",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "234",
@@ -209,7 +212,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K02",
         "tanggal_pesanan": "2026-11-04",
         "total_harga": 75000,
-        "tanggal_selesai": "2026-11-06"
+        "tanggal_selesai": "2026-11-06",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "268",
@@ -217,7 +221,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K03",
         "tanggal_pesanan": "2026-11-12",
         "total_harga": 500000,
-        "tanggal_selesai": "2026-11-15"
+        "tanggal_selesai": "2026-11-15",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "302",
@@ -225,7 +230,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K02",
         "tanggal_pesanan": "2026-11-20",
         "total_harga": 165000,
-        "tanggal_selesai": "2026-11-22"
+        "tanggal_selesai": "2026-11-22",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "421",
@@ -233,7 +239,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K02",
         "tanggal_pesanan": "2026-11-25",
         "total_harga": 300000,
-        "tanggal_selesai": "2026-12-03"
+        "tanggal_selesai": "2026-12-03",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "345",
@@ -241,7 +248,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K01",
         "tanggal_pesanan": "2026-12-01",
         "total_harga": 100000,
-        "tanggal_selesai": "2026-12-04"
+        "tanggal_selesai": "2026-12-04",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "389",
@@ -249,7 +257,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K02",
         "tanggal_pesanan": "2026-12-06",
         "total_harga": 300000,
-        "tanggal_selesai": "2026-12-22"
+        "tanggal_selesai": "2026-12-22",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "450",
@@ -257,7 +266,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K04",
         "tanggal_pesanan": "2026-12-10",
         "total_harga": 195000,
-        "tanggal_selesai": "2026-12-22"
+        "tanggal_selesai": "2026-12-22",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "472",
@@ -265,7 +275,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K02",
         "tanggal_pesanan": "2026-12-13",
         "total_harga": 50000,
-        "tanggal_selesai": "2026-12-23"
+        "tanggal_selesai": "2026-12-23",
+        "status_pesanan": "Aktif"
       },
       {
         "no_nota": "498",
@@ -273,7 +284,8 @@ export function createSeed(): DBState {
         "id_karyawan": "K01",
         "tanggal_pesanan": "2026-12-15",
         "total_harga": 150000,
-        "tanggal_selesai": "2026-12-24"
+        "tanggal_selesai": "2026-12-24",
+        "status_pesanan": "Aktif"
       }
     ],
     "detail_pesanan": [
@@ -698,57 +710,83 @@ export function createSeed(): DBState {
     "barang_masuk": [
       {
         "no_faktur_supplier": "INV-2026-001",
-        "id_barang": "B01",
         "id_supplier": "S01",
         "tanggal_masuk": "2026-10-05",
-        "jumlah_masuk": 20,
-        "harga_beli_satuan": 38000,
         "total_pengeluaran": 760000
       },
       {
         "no_faktur_supplier": "INV-2026-002",
-        "id_barang": "B02",
         "id_supplier": "S02",
         "tanggal_masuk": "2026-10-14",
-        "jumlah_masuk": 15,
-        "harga_beli_satuan": 45000,
         "total_pengeluaran": 675000
       },
       {
         "no_faktur_supplier": "INV-2026-003",
-        "id_barang": "B03",
         "id_supplier": "S01",
         "tanggal_masuk": "2026-11-02",
-        "jumlah_masuk": 10,
-        "harga_beli_satuan": 55000,
         "total_pengeluaran": 550000
       },
       {
         "no_faktur_supplier": "INV-2026-004",
-        "id_barang": "B06",
         "id_supplier": "S03",
         "tanggal_masuk": "2026-11-18",
-        "jumlah_masuk": 2,
-        "harga_beli_satuan": 180000,
         "total_pengeluaran": 360000
       },
       {
         "no_faktur_supplier": "INV-2026-005",
-        "id_barang": "B08",
         "id_supplier": "S04",
         "tanggal_masuk": "2026-12-01",
-        "jumlah_masuk": 4,
-        "harga_beli_satuan": 320000,
         "total_pengeluaran": 1280000
       },
       {
         "no_faktur_supplier": "INV-2026-006",
-        "id_barang": "B05",
         "id_supplier": "S01",
         "tanggal_masuk": "2026-12-09",
-        "jumlah_masuk": 25,
-        "harga_beli_satuan": 25000,
         "total_pengeluaran": 625000
+      }
+    ],
+    "detail_barang_masuk": [
+      {
+        "id_detail_barang_masuk": "DBM01",
+        "no_faktur_supplier": "INV-2026-001",
+        "id_barang": "B01",
+        "jumlah_masuk": 20,
+        "harga_beli_satuan": 38000
+      },
+      {
+        "id_detail_barang_masuk": "DBM02",
+        "no_faktur_supplier": "INV-2026-002",
+        "id_barang": "B02",
+        "jumlah_masuk": 15,
+        "harga_beli_satuan": 45000
+      },
+      {
+        "id_detail_barang_masuk": "DBM03",
+        "no_faktur_supplier": "INV-2026-003",
+        "id_barang": "B03",
+        "jumlah_masuk": 10,
+        "harga_beli_satuan": 55000
+      },
+      {
+        "id_detail_barang_masuk": "DBM04",
+        "no_faktur_supplier": "INV-2026-004",
+        "id_barang": "B06",
+        "jumlah_masuk": 2,
+        "harga_beli_satuan": 180000
+      },
+      {
+        "id_detail_barang_masuk": "DBM05",
+        "no_faktur_supplier": "INV-2026-005",
+        "id_barang": "B08",
+        "jumlah_masuk": 4,
+        "harga_beli_satuan": 320000
+      },
+      {
+        "id_detail_barang_masuk": "DBM06",
+        "no_faktur_supplier": "INV-2026-006",
+        "id_barang": "B05",
+        "jumlah_masuk": 25,
+        "harga_beli_satuan": 25000
       }
     ],
     "opname_barang": [
@@ -817,6 +855,7 @@ export function createSeed(): DBState {
         "jumlah_pakai": 1
       }
     ],
-    "barang_keluar": []
+    "barang_keluar": [],
+    "detail_barang_keluar": []
   };
 }
