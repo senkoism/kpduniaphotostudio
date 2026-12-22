@@ -7,6 +7,8 @@ import {
   Banknote,
   Boxes,
   Camera,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   Contact,
   Eye,
@@ -41,6 +43,8 @@ export type IconName =
   | 'wallet'
   | 'users'
   | 'camera'
+  | 'chevron-left'
+  | 'chevron-right'
   | 'contact'
   | 'key-round'
   | 'package'
@@ -77,6 +81,8 @@ const ICON_MAP = {
   wallet: Wallet,
   users: Users,
   camera: Camera,
+  'chevron-left': ChevronLeft,
+  'chevron-right': ChevronRight,
   contact: Contact,
   'key-round': KeyRound,
   package: Package,

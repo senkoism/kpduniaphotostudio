@@ -54,6 +54,8 @@ export function EntityPage({ entity }: EntityPageProps) {
 
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [revealedPasswords, setRevealedPasswords] = useState<Set<string>>(() => new Set());
   const [formOpen, setFormOpen] = useState(false);
   const [editRow, setEditRow] = useState<Row | null>(null);
@@ -66,8 +68,13 @@ export function EntityPage({ entity }: EntityPageProps) {
 
   useEffect(() => {
     setSort(null);
+    setPage(1);
     setRevealedPasswords(new Set());
   }, [entity.key]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, sort, pageSize]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -121,6 +128,13 @@ export function EntityPage({ entity }: EntityPageProps) {
       return null;
     });
   };
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paged = useMemo(
+    () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filtered, safePage, pageSize],
+  );
 
   const handleOpenAdd = () => {
     if (!allowManage) return;
@@ -365,203 +379,257 @@ export function EntityPage({ entity }: EntityPageProps) {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={colCount} className="table-empty">
-                    {rows.length === 0
-                      ? entity.key === 'barang_keluar'
-                        ? 'Belum ada data. Barang keluar dicatat otomatis saat pesanan disimpan.'
-                        : entity.key === 'pembayaran'
-                          ? 'Belum ada data. Pembayaran dicatat dari menu Pesanan (ikon dompet).'
-                          : `Belum ada data. Klik “Tambah ${entity.title}” untuk memulai.`
-                      : 'Tidak ada hasil untuk pencarian ini.'}
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((row) => {
-                  const key = pkKey(entity, row);
-                  const status =
-                    entity.key === 'pesanan' ? payStatus(String(row.no_nota ?? ''), db) : null;
-                  const cancelled = entity.key === 'pesanan' && isPesananDibatalkan(row);
-                  const rowClickable = entity.key === 'layanan';
-
-                  return (
-                    <tr
-                      key={key}
-                      style={rowClickable ? { cursor: 'pointer' } : undefined}
-                      tabIndex={rowClickable ? 0 : undefined}
-                      onClick={rowClickable ? () => handleOpenDetail(row) : undefined}
-                      onKeyDown={
-                        rowClickable
-                          ? (e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              handleOpenDetail(row);
-                            }
-                          }
-                          : undefined
-                      }
-                    >
-                      {entity.fields.map((f) => (
-                        <td key={f.name}>{renderCell(row, f)}</td>
-                      ))}
-                      {status && (
-                        <td>
-                          <Badge variant={status.variant}>{status.label}</Badge>
-                        </td>
-                      )}
-                      {hasActions && (
-                        <td
-                          className="actions"
-                          onClick={rowClickable ? (e) => e.stopPropagation() : undefined}
-                        >
-                          {hasDetailAction && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-icon btn-light-primary"
-                              title="Detail"
-                              aria-label="Detail"
-                              onClick={() => handleOpenDetail(row)}
-                            >
-                              <Icon name="eye" />
-                            </button>
-                          )}
-                          {entity.key === 'pesanan' && allowPay && !cancelled && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-icon btn-light-primary"
-                              title="Catat pembayaran"
-                              aria-label="Catat pembayaran"
-                              onClick={() => handleOpenPay(row)}
-                            >
-                              <Icon name="wallet" />
-                            </button>
-                          )}
-                          {allowManage && !cancelled && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-icon btn-light-primary"
-                              title="Ubah"
-                              aria-label="Ubah"
-                              onClick={() => handleOpenEdit(row)}
-                            >
-                              <Icon name="pencil" />
-                            </button>
-                          )}
-                          {allowManage && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-icon btn-light-danger"
-                              title="Hapus"
-                              aria-label="Hapus"
-                              onClick={() => setDeleteTarget(row)}
-                            >
-                              <Icon name="trash-2" />
-                            </button>
-                          )}
-                        </td>
-                      )}
+                {
+                  paged.length === 0 ? (
+                    <tr>
+                      <td colSpan={colCount} className="table-empty">
+                        {rows.length === 0
+                          ? entity.key === 'barang_keluar'
+                            ? 'Belum ada data. Barang keluar dicatat otomatis saat pesanan disimpan.'
+                            : entity.key === 'pembayaran'
+                              ? 'Belum ada data. Pembayaran dicatat dari menu Pesanan (ikon dompet).'
+                              : `Belum ada data. Klik “Tambah ${entity.title}” untuk memulai.`
+                          : 'Tidak ada hasil untuk pencarian ini.'}
+                      </td>
                     </tr>
-                  );
-                })
+                  ) : (
+                      paged.map((row) => {
+                        const key = pkKey(entity, row);
+                        const status =
+                          entity.key === 'pesanan' ? payStatus(String(row.no_nota ?? ''), db) : null;
+                        const cancelled = entity.key === 'pesanan' && isPesananDibatalkan(row);
+                        const rowClickable = entity.key === 'layanan';
+
+                        return (
+                          <tr
+                            key={key}
+                            style={rowClickable ? { cursor: 'pointer' } : undefined}
+                            tabIndex={rowClickable ? 0 : undefined}
+                            onClick={rowClickable ? () => handleOpenDetail(row) : undefined}
+                            onKeyDown={
+                              rowClickable
+                                ? (e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    handleOpenDetail(row);
+                                  }
+                                }
+                                : undefined
+                            }
+                          >
+                            {entity.fields.map((f) => (
+                              <td key={f.name}>{renderCell(row, f)}</td>
+                            ))}
+                            {status && (
+                              <td>
+                                <Badge variant={status.variant}>{status.label}</Badge>
+                              </td>
+                            )}
+                            {hasActions && (
+                              <td
+                                className="actions"
+                                onClick={rowClickable ? (e) => e.stopPropagation() : undefined}
+                              >
+                                {hasDetailAction && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-icon btn-light-primary"
+                                    title="Detail"
+                                    aria-label="Detail"
+                                    onClick={() => handleOpenDetail(row)}
+                                  >
+                                    <Icon name="eye" />
+                                  </button>
+                                )}
+                                {entity.key === 'pesanan' && allowPay && !cancelled && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-icon btn-light-primary"
+                                    title="Catat pembayaran"
+                                    aria-label="Catat pembayaran"
+                                    onClick={() => handleOpenPay(row)}
+                                  >
+                                    <Icon name="wallet" />
+                                  </button>
+                                )}
+                                {allowManage && !cancelled && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-icon btn-light-primary"
+                                    title="Ubah"
+                                    aria-label="Ubah"
+                                    onClick={() => handleOpenEdit(row)}
+                                  >
+                                    <Icon name="pencil" />
+                                  </button>
+                                )}
+                                {allowManage && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-icon btn-light-danger"
+                                    title="Hapus"
+                                    aria-label="Hapus"
+                                    onClick={() => setDeleteTarget(row)}
+                                  >
+                                    <Icon name="trash-2" />
+                                  </button>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })
               )}
             </tbody>
           </table>
         </div>
 
-        <div className="table-footer">
-          {filtered.length} dari {rows.length} data
+          <div className="table-foot-wrap">
+            <span>
+              {filtered.length === 0
+                ? `0 dari ${rows.length} data`
+                : `${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, filtered.length)} dari ${filtered.length} data`}
+              {filtered.length !== rows.length ? ` (total ${rows.length})` : ''}
+            </span>
+
+            <div className="pagination">
+              <select
+                className="form-select form-sm"
+                aria-label="Jumlah baris per halaman"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+              >
+                <option value={10}>10 / halaman</option>
+                <option value={25}>25 / halaman</option>
+                <option value={50}>50 / halaman</option>
+              </select>
+
+              <button
+                type="button"
+                className="btn btn-sm btn-icon btn-light"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                aria-label="Halaman sebelumnya"
+                title="Halaman sebelumnya"
+              >
+                <Icon name="chevron-left" />
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className={`btn btn-sm ${p === safePage ? 'btn-primary' : 'btn-light'}`}
+                  onClick={() => setPage(p)}
+                  aria-label={`Halaman ${p}`}
+                  aria-current={p === safePage ? 'page' : undefined}
+                >
+                  {p}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="btn btn-sm btn-icon btn-light"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                aria-label="Halaman berikutnya"
+                title="Halaman berikutnya"
+              >
+                <Icon name="chevron-right" />
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
 
-      {entity.key === 'pesanan' ? (
-        <PesananForm
-          open={formOpen}
-          editRow={editRow}
-          onClose={() => setFormOpen(false)}
-        />
-      ) : entity.key === 'pembayaran' ? (
-        <PembayaranForm
-          open={formOpen}
-          noNota={String(editRow?.no_nota ?? '')}
-          editRow={editRow}
-          onClose={() => setFormOpen(false)}
-        />
-      ) : entity.key === 'barang_masuk' ? (
-        <BarangMasukForm
-          open={formOpen}
-          editRow={editRow}
-          onClose={() => setFormOpen(false)}
-        />
-      ) : (
-        <EntityForm
-          open={formOpen}
-          entity={ENTITIES[entity.key]}
-          editRow={editRow}
-          onClose={() => setFormOpen(false)}
-        />
-      )}
+        {entity.key === 'pesanan' ? (
+          <PesananForm
+            open={formOpen}
+            editRow={editRow}
+            onClose={() => setFormOpen(false)}
+          />
+        ) : entity.key === 'pembayaran' ? (
+          <PembayaranForm
+            open={formOpen}
+            noNota={String(editRow?.no_nota ?? '')}
+            editRow={editRow}
+            onClose={() => setFormOpen(false)}
+          />
+        ) : entity.key === 'barang_masuk' ? (
+          <BarangMasukForm
+            open={formOpen}
+            editRow={editRow}
+            onClose={() => setFormOpen(false)}
+          />
+        ) : (
+          <EntityForm
+            open={formOpen}
+            entity={ENTITIES[entity.key]}
+            editRow={editRow}
+            onClose={() => setFormOpen(false)}
+          />
+        )}
 
-      {entity.key === 'pesanan' && (
-        <>
-          <PesananDetail
+        {entity.key === 'pesanan' && (
+          <>
+            <PesananDetail
+              open={detailTarget !== null}
+              pesanan={detailTarget}
+              onClose={() => setDetailTarget(null)}
+            />
+            <PembayaranForm
+              open={payNota !== null}
+              noNota={payNota ?? ''}
+              editRow={null}
+              onClose={() => setPayNota(null)}
+            />
+          </>
+        )}
+
+        {entity.key === 'barang_masuk' && (
+          <BarangMasukDetail
             open={detailTarget !== null}
-            pesanan={detailTarget}
+            header={detailTarget}
             onClose={() => setDetailTarget(null)}
           />
-          <PembayaranForm
-            open={payNota !== null}
-            noNota={payNota ?? ''}
-            editRow={null}
-            onClose={() => setPayNota(null)}
-          />
-        </>
-      )}
-
-      {entity.key === 'barang_masuk' && (
-        <BarangMasukDetail
-          open={detailTarget !== null}
-          header={detailTarget}
-          onClose={() => setDetailTarget(null)}
-        />
-      )}
-
-      {entity.key === 'barang_keluar' && (
-        <BarangKeluarDetail
-          open={detailTarget !== null}
-          header={detailTarget}
-          onClose={() => setDetailTarget(null)}
-        />
-      )}
-
-      <ConfirmDelete
-        open={deleteTarget !== null}
-        entityTitle={entity.title}
-        keyLabel={deleteTarget ? pkKey(entity, deleteTarget) : ''}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleConfirmDelete}
-      />
-
-      <Modal
-        open={previewImg !== null}
-        title={previewImg?.title ?? 'Bukti bayar'}
-        onClose={() => setPreviewImg(null)}
-        footer={
-          <button type="button" className="btn btn-light" onClick={() => setPreviewImg(null)}>
-            Tutup
-          </button>
-        }
-      >
-        {previewImg && (
-          <div className="full text-center">
-            <img
-              src={previewImg.src}
-              alt={previewImg.title}
-              style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 'var(--radius)' }}
-            />
-          </div>
         )}
-      </Modal>
-    </>
-  );
+
+        {entity.key === 'barang_keluar' && (
+          <BarangKeluarDetail
+            open={detailTarget !== null}
+            header={detailTarget}
+            onClose={() => setDetailTarget(null)}
+          />
+        )}
+
+        <ConfirmDelete
+          open={deleteTarget !== null}
+          entityTitle={entity.title}
+          keyLabel={deleteTarget ? pkKey(entity, deleteTarget) : ''}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
+
+        <Modal
+          open={previewImg !== null}
+          title={previewImg?.title ?? 'Bukti bayar'}
+          onClose={() => setPreviewImg(null)}
+          footer={
+            <button type="button" className="btn btn-light" onClick={() => setPreviewImg(null)}>
+              Tutup
+            </button>
+          }
+        >
+          {previewImg && (
+            <div className="full text-center">
+              <img
+                src={previewImg.src}
+                alt={previewImg.title}
+                style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: 'var(--radius)' }}
+              />
+            </div>
+          )}
+        </Modal>
+      </>
+      );
 }

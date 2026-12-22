@@ -1251,3 +1251,26 @@ a:hover {
   transform: translateY(-50%);
   color: var(--gray-600);
 }
+
+.table-foot-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0 2.25rem 1.5rem;
+  color: var(--text-muted);
+  font-size: .95rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.pagination .form-select {
+  width: auto;
+  padding-right: 2.25rem;
+}
