@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Contact,
   Eye,
+  EyeOff,
   Image,
   KeyRound,
   LayoutDashboard,
@@ -58,6 +59,7 @@ export type IconName =
   | 'pencil'
   | 'trash-2'
   | 'eye'
+  | 'eye-off'
   | 'save'
   | 'x'
   | 'image'
@@ -93,6 +95,7 @@ const ICON_MAP = {
   pencil: Pencil,
   'trash-2': Trash2,
   eye: Eye,
+  'eye-off': EyeOff,
   save: Save,
   x: X,
   image: Image,

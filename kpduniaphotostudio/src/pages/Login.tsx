@@ -8,6 +8,7 @@ export function Login() {
   const { login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -62,17 +63,28 @@ export function Login() {
               <label htmlFor="login-password" className="form-label required">
                 Password
               </label>
-              <input
-                id="login-password"
-                type="password"
-                className="form-control"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError('');
-                }}
-              />
+              <div className="pw-wrap">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="form-control"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-sm btn-icon pw-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  title={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                >
+                  <Icon name={showPassword ? 'eye-off' : 'eye'} />
+                </button>
+              </div>
             </div>
 
             {error && <div className="form-error mb-4">{error}</div>}

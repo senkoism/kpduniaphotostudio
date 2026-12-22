@@ -34,11 +34,13 @@ export function EntityForm({ open, entity, editRow, onClose, onSaved }: EntityFo
   const isEdit = editRow !== null;
 
   const [values, setValues] = useState<Record<string, string>>({});
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (open) {
       setValues(buildInitialValues(entity, editRow, db[entity.key]));
+      setShowPassword(false);
       setError('');
     }
   }, [open, entity, editRow, db]);
@@ -169,10 +171,34 @@ export function EntityForm({ open, entity, editRow, onClose, onSaved }: EntityFo
       );
     }
 
+    if (f.type === 'password') {
+      return (
+        <div className="pw-wrap">
+          <input
+            id={id}
+            type={showPassword ? 'text' : 'password'}
+            className="form-control"
+            value={val}
+            readOnly={readOnly}
+            onChange={(e) => setVal(f.name, e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-sm btn-icon pw-toggle"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+            title={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+          >
+            <Icon name={showPassword ? 'eye-off' : 'eye'} />
+          </button>
+        </div>
+      );
+    }
+
     return (
       <input
         id={id}
-        type={f.type === 'password' ? 'password' : f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
+        type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
         className="form-control"
         value={f.auto && !isEdit ? '' : val}
         placeholder={f.auto ? 'Dihitung otomatis' : undefined}

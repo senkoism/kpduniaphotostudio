@@ -1235,3 +1235,19 @@ a:hover {
 .th-sort.active svg {
   opacity: 1;
 }
+
+.pw-wrap {
+  position: relative;
+}
+
+.pw-wrap .form-control {
+  padding-right: 3.25rem;
+}
+
+.pw-toggle {
+  position: absolute;
+  right: .4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gray-600);
+}
