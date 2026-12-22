@@ -52,7 +52,7 @@ export function BarangKeluarDetail({ open, header, onClose }: BarangKeluarDetail
           <thead>
             <tr>
               <th>Barang</th>
-              <th>Jumlah digunakan</th>
+              <th>Jumlah pakai</th>
               <th>Detail pesanan</th>
             </tr>
           </thead>

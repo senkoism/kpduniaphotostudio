@@ -63,10 +63,11 @@ src/
     Layout.tsx  Sidebar.tsx  Header.tsx  Toolbar.tsx  useTheme.ts
     Modal.tsx  Toast.tsx  Badge.tsx  Icon.tsx
     EntityPage.tsx  EntityForm.tsx  ConfirmDelete.tsx
-    PesananForm.tsx  PesananDetail.tsx  PembayaranForm.tsx  BuktiDropzone.tsx  BarangMasukForm.tsx
+    PesananForm.tsx  PesananDetail.tsx  PembayaranForm.tsx  BuktiDropzone.tsx
+    BarangMasukForm.tsx  BarangMasukDetail.tsx  BarangKeluarDetail.tsx
     SearchSelect.tsx  FotoUploader.tsx  imageUtils.ts                                     [Revisi]
   pages/
-    Dashboard.tsx  EntityRoute.tsx  Login.tsx                                             [Revisi]
+    Dashboard.tsx  EntityRoute.tsx  LayananDetail.tsx  Login.tsx                          [Revisi]
 ```
 
 Satu komponen **`EntityPage` generik** melayani semua entitas **kecuali** form khusus Pesanan dan Pembayaran.
@@ -393,12 +394,18 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | Kolom | Tipe ERD | Tipe app | Flag |
 |---|---|---|---|
 | no_faktur_supplier | Char(5) | string | PK, req |
-| id_barang | Char(5) | string | FK→barang, req |
 | id_supplier | Char(5) | string | FK→supplier, req |
 | tanggal_masuk | Date/Time | `YYYY-MM-DD` | |
-| jumlah_masuk | Integer | number | |
-| harga_beli_satuan | Float | number (Rupiah) | auto dari `barang.harga_satuan` |
-| total_pengeluaran | Float | number | auto = `jumlah_masuk × harga_beli_satuan` |
+| total_pengeluaran | Float | number | auto = Σ (`jumlah_masuk × harga_beli_satuan`) |
+
+**detail_barang_masuk** — prefix `DBM`
+| Kolom | Tipe ERD | Tipe app | Flag |
+|---|---|---|---|
+| id_detail_barang_masuk | Char(5) | string | PK, ID |
+| no_faktur_supplier | Char(5) | string | FK→barang_masuk, req |
+| id_barang | Char(5) | string | FK→barang, req |
+| jumlah_masuk | Integer | number (≥ 1) | req |
+| harga_beli_satuan | Float | number (Rupiah) | req (auto dari `barang.harga_satuan` di form) |
 
 **detail_layanan_barang** — prefix `DLB` [Tahap 3]
 | Kolom | Tipe ERD | Tipe app | Flag |
@@ -412,10 +419,18 @@ Sumber: `erd-fisik.png` (revisi). Nama kolom **persis** (snake_case; `DP` huruf 
 | Kolom | Tipe ERD | Tipe app | Flag |
 |---|---|---|---|
 | id_barang_keluar | Char(5) | string | PK, ID |
+| tanggal_keluar | Date/Time | `YYYY-MM-DD` | auto |
+| id_detail_pesanan | Char(5) | string | FK→detail_pesanan |
+
+**detail_barang_keluar** — prefix `DBK` [Tahap 3]; dibuat sistem, tanpa CRUD manual
+| Kolom | Tipe ERD | Tipe app | Flag |
+|---|---|---|---|
+| id_detail_barang_keluar | Char(5) | string | PK, ID |
+| id_barang_keluar | Char(5) | string | FK→barang_keluar |
 | id_detail_pesanan | Char(5) | string | FK→detail_pesanan |
 | id_barang | Char(5) | string | FK→barang |
 | nama_barang | Varchar(225) | string | salinan `barang.nama_barang` |
-| jumlah_digunakan | Integer | number | auto |
+| jumlah_digunakan | Integer | number | auto (label UI: **Jumlah pakai**) |
 
 **opname_barang** — prefix `O` (tidak berubah)
 | Kolom | Tipe ERD | Tipe app | Flag |

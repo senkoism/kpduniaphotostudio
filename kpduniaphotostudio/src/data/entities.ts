@@ -79,7 +79,6 @@ export const ENTITIES: Record<EntityKey, Entity> = {
       { name: 'tanggal_pesanan', label: 'Tanggal pesanan', type: 'datetime', required: true },
       { name: 'tanggal_selesai', label: 'Tanggal selesai', type: 'datetime', required: true },
       { name: 'total_harga', label: 'Total harga', type: 'number', money: true, auto: true },
-      { name: 'status_pesanan', label: 'Status pesanan', type: 'select', options: ['Aktif', 'Dibatalkan'] },
     ],
   },
   detail_pesanan: {
@@ -273,7 +272,7 @@ export const ENTITIES: Record<EntityKey, Entity> = {
       { name: 'id_detail_pesanan', label: 'Detail pesanan', type: 'ref', ref: 'detail_pesanan' },
       { name: 'id_barang', label: 'Barang', type: 'ref', ref: 'barang' },
       { name: 'nama_barang', label: 'Nama barang', type: 'text' },
-      { name: 'jumlah_digunakan', label: 'Jumlah digunakan', type: 'number' },
+      { name: 'jumlah_digunakan', label: 'Jumlah pakai', type: 'number' },
     ],
   },
   opname_barang: {

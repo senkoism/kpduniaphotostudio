@@ -35,7 +35,6 @@ export function EntityPage({ entity }: EntityPageProps) {
     db,
     removeRow,
     removePesanan,
-    cancelPesanan,
     removeBarangMasuk,
     removePembayaran,
   } = useDB();
@@ -57,7 +56,6 @@ export function EntityPage({ entity }: EntityPageProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [editRow, setEditRow] = useState<Row | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
-  const [cancelTarget, setCancelTarget] = useState<Row | null>(null);
   const [detailTarget, setDetailTarget] = useState<Row | null>(null);
   const [payNota, setPayNota] = useState<string | null>(null);
   const [previewImg, setPreviewImg] = useState<{ title: string; src: string } | null>(null);
@@ -134,15 +132,6 @@ export function EntityPage({ entity }: EntityPageProps) {
       showToast('Data dihapus');
     }
     setDeleteTarget(null);
-  };
-
-  const handleConfirmCancel = () => {
-    if (!allowManage || !cancelTarget) return;
-    const noNota = String(cancelTarget.no_nota ?? '');
-    if (cancelPesanan(noNota)) {
-      showToast(`Pesanan ${noNota} dibatalkan`);
-    }
-    setCancelTarget(null);
   };
 
   const renderCell = (row: Row, f: Field) => {
@@ -348,17 +337,6 @@ export function EntityPage({ entity }: EntityPageProps) {
                               <Icon name="pencil" />
                             </button>
                           )}
-                          {entity.key === 'pesanan' && allowManage && !cancelled && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-icon btn-light-danger"
-                              title="Batalkan pesanan"
-                              aria-label="Batalkan pesanan"
-                              onClick={() => setCancelTarget(row)}
-                            >
-                              <Icon name="ban" />
-                            </button>
-                          )}
                           {allowManage && (
                             <button
                               type="button"
@@ -452,27 +430,6 @@ export function EntityPage({ entity }: EntityPageProps) {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
       />
-
-      <Modal
-        open={cancelTarget !== null}
-        title="Batalkan Pesanan?"
-        onClose={() => setCancelTarget(null)}
-        footer={
-          <>
-            <button type="button" className="btn btn-light" onClick={() => setCancelTarget(null)}>
-              Tutup
-            </button>
-            <button type="button" className="btn btn-danger" onClick={handleConfirmCancel}>
-              Batalkan Pesanan
-            </button>
-          </>
-        }
-      >
-        <p className="full" style={{ margin: 0 }}>
-          Pesanan <strong>{cancelTarget ? String(cancelTarget.no_nota ?? '') : ''}</strong> akan
-          ditandai <strong>Dibatalkan</strong> dan stok barang terkait akan dikembalikan.
-        </p>
-      </Modal>
 
       <Modal
         open={previewImg !== null}
