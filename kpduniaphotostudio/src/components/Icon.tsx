@@ -1,5 +1,8 @@
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
+  ArrowUpDown,
   Ban,
   Banknote,
   Boxes,
@@ -61,6 +64,9 @@ export type IconName =
   | 'upload'
   | 'log-out'
   | 'arrow-left'
+  | 'arrow-up'
+  | 'arrow-down'
+  | 'arrow-up-down'
   | 'ban';
 
 const ICON_MAP = {
@@ -93,6 +99,9 @@ const ICON_MAP = {
   upload: Upload,
   'log-out': LogOut,
   'arrow-left': ArrowLeft,
+  'arrow-up': ArrowUp,
+  'arrow-down': ArrowDown,
+  'arrow-up-down': ArrowUpDown,
   ban: Ban,
 } as const;
 
