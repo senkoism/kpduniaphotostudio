@@ -47,7 +47,7 @@ export function createSeed(): DBState {
     "karyawan": [
       {
         "id_karyawan": "K01",
-        "nama_karyawan": "Elis",
+        "nama_karyawan": "Meursault",
         "role": "Owner",
         "jenis_kelamin": "Perempuan",
         "status_karyawan": "Aktif",
@@ -55,7 +55,7 @@ export function createSeed(): DBState {
       },
       {
         "id_karyawan": "K02",
-        "nama_karyawan": "Ceccil",
+        "nama_karyawan": "Faust",
         "role": "Kasir",
         "jenis_kelamin": "Perempuan",
         "status_karyawan": "Aktif",
@@ -63,7 +63,7 @@ export function createSeed(): DBState {
       },
       {
         "id_karyawan": "K03",
-        "nama_karyawan": "Ahong",
+        "nama_karyawan": "DonQuixote",
         "role": "Fotografer",
         "jenis_kelamin": "Laki-laki",
         "status_karyawan": "Aktif",
@@ -71,7 +71,7 @@ export function createSeed(): DBState {
       },
       {
         "id_karyawan": "K04",
-        "nama_karyawan": "Apoeng",
+        "nama_karyawan": "Rodion",
         "role": "Editor",
         "jenis_kelamin": "Perempuan",
         "status_karyawan": "Aktif",
@@ -79,7 +79,7 @@ export function createSeed(): DBState {
       },
       {
         "id_karyawan": "K05",
-        "nama_karyawan": "Aan",
+        "nama_karyawan": "Sinclair",
         "role": "Fotografer",
         "jenis_kelamin": "Laki-laki",
         "status_karyawan": "Nonaktif",
@@ -90,7 +90,7 @@ export function createSeed(): DBState {
       {
         "id_akun": "A01",
         "id_karyawan": "K01",
-        "username": "elis.owner",
+        "username": "meursault.owner",
         "password": "password123",
         "tanggal_dibuat": "2026-01-15",
         "status_akun": "Aktif"
@@ -98,7 +98,7 @@ export function createSeed(): DBState {
       {
         "id_akun": "A02",
         "id_karyawan": "K02",
-        "username": "cecil.kasir",
+        "username": "faust.kasir",
         "password": "password123",
         "tanggal_dibuat": "2026-02-20",
         "status_akun": "Aktif"
@@ -106,7 +106,7 @@ export function createSeed(): DBState {
       {
         "id_akun": "A03",
         "id_karyawan": "K03",
-        "username": "ahong.foto",
+        "username": "donqui.foto",
         "password": "password123",
         "tanggal_dibuat": "2026-05-10",
         "status_akun": "Aktif"
@@ -114,7 +114,7 @@ export function createSeed(): DBState {
       {
         "id_akun": "A04",
         "id_karyawan": "K05",
-        "username": "aan.foto",
+        "username": "sinclair.foto",
         "password": "password123",
         "tanggal_dibuat": "2026-08-03",
         "status_akun": "Nonaktif"
