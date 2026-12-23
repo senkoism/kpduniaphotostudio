@@ -49,7 +49,7 @@ export function createSeed(): DBState {
         "id_karyawan": "K01",
         "nama_karyawan": "Elis",
         "role": "Owner",
-        "jenis_kelamin": "Laki-laki",
+        "jenis_kelamin": "Perempuan",
         "status_karyawan": "Aktif",
         "nomor_telepon": "0811-2233-4455"
       },
